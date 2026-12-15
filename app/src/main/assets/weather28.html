@@ -1491,7 +1491,7 @@ function loc(){return S.lang==='en'?'en-GB':'sk-SK';}
 /* static texts (settings, labels, tooltips) – exact SK → EN */
 const STATIC_EN={
  'Rozšírená mapa':'Extended map','← Späť':'← Back','Nastavenia':'Settings','Uložiť':'Save',
- 'Téma':'Theme','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
+ 'Téma':'Theme','Späť':'Back','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
  'Zdroj dát':'Data source','Minútový radar zrážok má len Open-Meteo a Best of':'Minute-by-minute rain is available only with Open-Meteo and Best of',
  'Presnosť zdrojov':'Source accuracy','Vzhľad a jednotky':'Appearance & units','Vzhľad':'Appearance','Jednotky':'Units','Aplikácia':'App','Farby':'Colors','Obloha':'Sky','Šalvia':'Sage','Piesok':'Sand','Levanduľa':'Lavender','Auto':'Auto','Zdroje a presnosť':'Sources & accuracy','Každý deň sa porovná včerajšia predpoveď so skutočnosťou.':"Every day, yesterday's forecast is compared with what actually happened.",
  'Vynulovať':'Reset','Upozornenia':'Notifications','Upozornenia fungujú len v Android aplikácii.':'Notifications work only in the Android app.',
@@ -1550,8 +1550,16 @@ function applyLang(lang){
   document.querySelectorAll('[data-i18n="leg-prec"]').forEach(el=>el.textContent=sk2?'Zrážky mm':'Precip mm');
   const so=document.getElementById('sttl-order');if(so)so.textContent=sk2?'Poradie kariet':'Card order';
   renderCardOrderUI();
+  // cards that build their own text at render time: redraw them in the new language
+  const tsk=document.getElementById('title-ski');if(tsk)tsk.textContent=sk2?'Lyžovanie':'Skiing';
+  try{renderFavbar();}catch(e){}
+  try{w28ApplyCollapse();}catch(e){}
+  try{renderSki();renderSkiSettings();}catch(e){}
+  try{renderAccUI();}catch(e){}
+  try{syncAlertUI();}catch(e){}
+  try{w28HistTabs();const hs=document.getElementById('sthist');if(hs&&hs.classList.contains('open'))w28HistDraw();}catch(e){}
   // Re-render if data available
-  if(ld){renderCur(ld,ln,lc);renderMinutecast(ld);renderH(ld);renderF(ld);renderFcChart(ld);renderAI(ld,ln);}
+  if(ld){renderCur(ld,ln,lc);renderStation(ld);renderMinutecast(ld);renderH(ld);renderF(ld);renderFcChart(ld);renderAI(ld,ln);}
 }
 
 function toggleLang(){
