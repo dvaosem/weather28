@@ -64,6 +64,17 @@ header{position:relative;}
 .hidden{display:none!important;}
 [data-section="station"]:has(#stcard.hidden){display:none;}
 [data-section]{position:relative;}
+/* collapsed cards: one equal narrow height */
+.w28-col[data-section="station"] #stcard{padding:0!important;height:32px;overflow:hidden;box-sizing:border-box;}
+.w28-col[data-section="station"] #stcard>div:first-child{height:32px;display:flex;align-items:center;margin:0!important;padding:0 40px 0 14px;}
+.w28-col[data-section="station"] #stcard>div:first-child>div>div:nth-child(2){display:none;}
+.w28-col[data-section="ai"] .ai-card{height:32px;box-sizing:border-box;}
+.w28-col[data-section="ai"] .ai-hdr{height:100%;padding:0 40px 0 14px;box-sizing:border-box;}
+[data-section="radar"]>.card{overflow:hidden;}
+[data-section="radar"] .rhdr{height:30px;box-sizing:border-box;flex-direction:row;align-items:center;padding:0 14px;gap:8px;}
+.w28-col:is([data-section="hourly"],[data-section="fcchart"],[data-section="fclist"],[data-section="ski"]) .card{height:32px;box-sizing:border-box;overflow:hidden;}
+.w28-col:is([data-section="hourly"],[data-section="fcchart"],[data-section="fclist"],[data-section="ski"]) .card>.stitle{height:100%;box-sizing:border-box;display:flex;align-items:center;padding-top:0;padding-bottom:0;}
+.w28-col>.w28-cv{top:2px;}
 .w28-cv{position:absolute;top:9px;right:10px;width:28px;height:28px;border:none;background:transparent;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;border-radius:8px;padding:0;}
 .w28-cv svg{transition:transform .25s;transform:rotate(180deg);}
 .w28-col .w28-cv svg{transform:rotate(0deg);}
