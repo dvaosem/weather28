@@ -590,7 +590,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 <body>
 
 <header>
-  <div class="logo">Weather28</div>
+  <div class="logo" role="button" tabindex="0" aria-label="Vzhľad / Appearance" onclick="openAppearance()" onkeydown="if(event.key==='Enter')openAppearance()" style="cursor:pointer;">Weather28</div>
   <div class="hbtns">
     <button class="hbtn" id="searchbtn" onclick="toggleSearch()" title="Hľadať / obľúbené" aria-label="Hľadať"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
     <button class="hbtn" id="sharebtn" onclick="shareForecast()" title="Zdieľať predpoveď" aria-label="Zdieľať"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line></svg></button>
@@ -1455,6 +1455,11 @@ function accReset(){
 // ---------- /PRESNOSŤ ZDROJOV ----------
 // ---------- /WEATHER DATA LAYER ----------
 function openS(){document.getElementById('sov').classList.add('open');document.body.style.overflow='hidden';renderCardOrderUI();renderAccUI();syncAlertUI();pushAlerts();}
+function openAppearance(){
+  openS();
+  document.querySelectorAll('.sg').forEach(g=>{const on=g.dataset.g==='look';g.classList.toggle('open',on);const h=g.querySelector('.sgh');if(h)h.setAttribute('aria-expanded',on);});
+  setTimeout(()=>{const g=document.querySelector('.sg[data-g="look"]');if(g)g.scrollIntoView({block:'start'});},50);
+}
 function closeS(){document.getElementById('sov').classList.remove('open');document.body.style.overflow='';}
 function maybeCloseS(e){if(e.target===document.getElementById('sov'))closeS();}
 function syncUI(){
