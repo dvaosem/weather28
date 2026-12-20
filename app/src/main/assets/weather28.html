@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<script data-settings="#sov .spnl" src="https://dvaosem.com/shared/skins28.js?v=5" data-map="bg=--bg --bgtop; card=--card; elev=--card2 --inp; border=--border; text=--text; dim=--text2; acc=--green"></script>
+<script data-settings="#sov .sg[data-g=look] .sgb" src="https://dvaosem.com/shared/skins28.js?v=5" data-map="bg=--bg --bgtop; card=--card; elev=--card2 --inp; border=--border; text=--text; dim=--text2; acc=--green"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1d1b19">
@@ -202,6 +202,9 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 .sgh{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;color:var(--text);padding:14px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;text-align:left}
 .sgh svg{width:18px;height:18px;flex:none;color:var(--text2);transition:transform .2s}
 .sg.open .sgh svg{transform:rotate(180deg)}
+.sgb .sk28-set{margin:0!important;padding:0!important;border:0!important;background:none!important;max-width:none!important;}
+.sgb .sk28-h{display:none!important;}
+.sgb .sk28-r{border-top:1px solid var(--border)!important;font-size:inherit;min-height:44px;}
 .sgb{display:none;padding:0 14px 6px}
 .sg.open .sgb{display:block}
 .sgb>.sr:last-child{border-bottom:0}
@@ -1509,7 +1512,7 @@ function loc(){return S.lang==='en'?'en-GB':'sk-SK';}
 /* static texts (settings, labels, tooltips) – exact SK → EN */
 const STATIC_EN={
  'Rozšírená mapa':'Extended map','← Späť':'← Back','Nastavenia':'Settings','Uložiť':'Save',
- 'Téma':'Theme','Späť':'Back','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
+ 'Téma':'Theme','Späť':'Back','Pôvodný':'Original','Spodná lišta':'Bottom bar','Panel (štýl Claude)':'Dock (Claude style)','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
  'Zdroj dát':'Data source','Minútový radar zrážok má len Open-Meteo a Best of':'Minute-by-minute rain is available only with Open-Meteo and Best of',
  'Presnosť zdrojov':'Source accuracy','Vzhľad a jednotky':'Appearance & units','Vzhľad':'Appearance','Jednotky':'Units','Aplikácia':'App','Farby':'Colors','Obloha':'Sky','Šalvia':'Sage','Piesok':'Sand','Levanduľa':'Lavender','Auto':'Auto','Zdroje a presnosť':'Sources & accuracy','Každý deň sa porovná včerajšia predpoveď so skutočnosťou.':"Every day, yesterday's forecast is compared with what actually happened.",
  'Vynulovať':'Reset','Upozornenia':'Notifications','Upozornenia fungujú len v Android aplikácii.':'Notifications work only in the Android app.',
