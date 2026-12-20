@@ -733,7 +733,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
   </div>
   <div class="day-content">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div class="tog"><button class="to on" id="sth-r24" onclick="w28HistSet('range','24h')">24 h</button><button class="to" id="sth-r7" onclick="w28HistSet('range','7d')">7 dní</button><button class="to" id="sth-ry" onclick="w28HistSet('range','y')">Rok</button></div>
+      <div class="tog"><button class="to on" id="sth-r24" onclick="w28HistSet('range','24h')">24 h</button><button class="to" id="sth-r7" onclick="w28HistSet('range','7d')">7 dní</button><button class="to" id="sth-ry" onclick="w28HistSet('range','y')">Všetko</button></div>
     </div>
     <div class="smchips" id="sth-metrics" style="border-bottom:none;padding:0;"></div>
     <div class="card" style="padding:12px 10px 8px;"><div style="position:relative;width:100%;"><canvas id="sthist-cv" style="width:100%;display:block;"></canvas><div id="sth-msg" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--text2);font-size:.8rem;padding:0 24px;"></div></div></div>
@@ -1893,7 +1893,7 @@ function w28HistTabs(){
   document.getElementById('sth-r7').classList.toggle('on',w28H.range==='7d');
   document.getElementById('sth-r7').textContent=sk?'7 dní':'7 days';
   document.getElementById('sth-ry').classList.toggle('on',w28H.range==='y');
-  document.getElementById('sth-ry').textContent=sk?'Rok':'Year';
+  document.getElementById('sth-ry').textContent=sk?'Všetko':'All';
   document.getElementById('sth-title').textContent=sk?'História stanice':'Station history';
   document.getElementById('sth-back').textContent=sk?'Späť':'Back';
   document.getElementById('sth-metrics').innerHTML=W28_HM.map(m=>`<button class="smchip${w28H.metric===m[0]?' on':''}" onclick="w28HistSet('metric','${m[0]}')">${sk?m[1]:m[2]}</button>`).join('');
