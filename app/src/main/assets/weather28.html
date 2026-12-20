@@ -593,7 +593,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 <body>
 
 <header>
-  <div class="logo" role="button" tabindex="0" aria-label="Vzhľad / Appearance" onclick="openAppearance()" onkeydown="if(event.key==='Enter')openAppearance()" style="cursor:pointer;">Weather28</div>
+  <div class="logo" role="button" tabindex="0" aria-label="About" onclick="openAbout()" onkeydown="if(event.key==='Enter')openAbout()" style="cursor:pointer;">Weather28</div>
   <div class="hbtns">
     <button class="hbtn" id="searchbtn" onclick="toggleSearch()" title="Hľadať / obľúbené" aria-label="Hľadať"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
     <button class="hbtn" id="sharebtn" onclick="shareForecast()" title="Zdieľať predpoveď" aria-label="Zdieľať"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line></svg></button>
@@ -1458,11 +1458,6 @@ function accReset(){
 // ---------- /PRESNOSŤ ZDROJOV ----------
 // ---------- /WEATHER DATA LAYER ----------
 function openS(){document.getElementById('sov').classList.add('open');document.body.style.overflow='hidden';renderCardOrderUI();renderAccUI();syncAlertUI();pushAlerts();}
-function openAppearance(){
-  openS();
-  document.querySelectorAll('.sg').forEach(g=>{const on=g.dataset.g==='look';g.classList.toggle('open',on);const h=g.querySelector('.sgh');if(h)h.setAttribute('aria-expanded',on);});
-  setTimeout(()=>{const g=document.querySelector('.sg[data-g="look"]');if(g)g.scrollIntoView({block:'start'});},50);
-}
 function closeS(){document.getElementById('sov').classList.remove('open');document.body.style.overflow='';}
 function maybeCloseS(e){if(e.target===document.getElementById('sov'))closeS();}
 function syncUI(){
@@ -3532,6 +3527,25 @@ function openInfoModal(type, val, val2) {
   body.innerHTML = bodyHtml;
   document.getElementById('info-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
+}
+function openAbout(){
+  const sk=S.lang==='sk',tx2=(a,b)=>sk?a:b;
+  let ver='';try{if(window.AndroidBridge&&AndroidBridge.getAppBuild)ver=AndroidBridge.getAppBuild();}catch(e){}
+  const src={openmeteo:'Open-Meteo',metno:'Met.no',ecmwf:'ECMWF',best:'Best of'}[S.src]||'Open-Meteo';
+  const row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text2)">${l}</span><span style="text-align:right;font-weight:600">${v}</span></div>`;
+  document.getElementById('info-icon').textContent='☁';
+  document.getElementById('info-title').textContent='Weather28';
+  document.getElementById('info-big').textContent=ver?('v'+ver):'';
+  const bd=document.getElementById('info-badge');bd.textContent=window.AndroidBridge?'Android':'Web';bd.style.background='var(--card2)';bd.style.color='var(--text2)';bd.style.border='1px solid var(--border)';
+  document.getElementById('info-body').innerHTML=
+    `<div style="margin-bottom:8px;line-height:1.55">${tx2('Predpoveď počasia s minútovým radarom zrážok, vlastnou stanicou vo Viničnom, lyžovaním a upozorneniami.','Weather forecast with minute-by-minute rain radar, a home weather station in Viničné, skiing and alerts.')}</div>`
+    +row(tx2('Zdroj predpovede','Forecast source'),src)
+    +row(tx2('Údaje','Data'),'Open-Meteo · Met.no · Wunderground')
+    +row(tx2('Stanica','Station'),'Viničné (IVININ23)')
+    +row(tx2('Vytvoril','Made by'),'<a href="https://dvaosem.com" style="color:inherit">dvaosem.com</a>')
+    +`<div style="margin-top:12px;display:flex;gap:8px;"><button class="smchip on" style="flex:1" onclick="closeInfoModal();openS()">${tx2('Nastavenia','Settings')}</button><button class="smchip" style="flex:1" onclick="closeInfoModal();w28HistOpen()">${tx2('História stanice','Station history')}</button></div>`;
+  document.getElementById('info-modal').classList.add('open');
+  document.body.style.overflow='hidden';
 }
 function closeInfoModal(){
   document.getElementById('info-modal').classList.remove('open');
