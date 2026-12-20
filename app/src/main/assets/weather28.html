@@ -733,11 +733,12 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
   </div>
   <div class="day-content">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div class="tog"><button class="to on" id="sth-r24" onclick="w28HistSet('range','24h')">24 h</button><button class="to" id="sth-r7" onclick="w28HistSet('range','7d')">7 dní</button></div>
+      <div class="tog"><button class="to on" id="sth-r24" onclick="w28HistSet('range','24h')">24 h</button><button class="to" id="sth-r7" onclick="w28HistSet('range','7d')">7 dní</button><button class="to" id="sth-ry" onclick="w28HistSet('range','y')">Rok</button></div>
     </div>
     <div class="smchips" id="sth-metrics" style="border-bottom:none;padding:0;"></div>
     <div class="card" style="padding:12px 10px 8px;"><div style="position:relative;width:100%;"><canvas id="sthist-cv" style="width:100%;display:block;"></canvas><div id="sth-msg" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--text2);font-size:.8rem;padding:0 24px;"></div></div></div>
     <div id="sthist-sum" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+    <div id="sthist-rec" style="display:none;"></div>
   </div>
 </div>
 <div class="day-modal" id="day-modal">
@@ -1891,6 +1892,8 @@ function w28HistTabs(){
   document.getElementById('sth-r24').classList.toggle('on',w28H.range==='24h');
   document.getElementById('sth-r7').classList.toggle('on',w28H.range==='7d');
   document.getElementById('sth-r7').textContent=sk?'7 dní':'7 days';
+  document.getElementById('sth-ry').classList.toggle('on',w28H.range==='y');
+  document.getElementById('sth-ry').textContent=sk?'Rok':'Year';
   document.getElementById('sth-title').textContent=sk?'História stanice':'Station history';
   document.getElementById('sth-back').textContent=sk?'Späť':'Back';
   document.getElementById('sth-metrics').innerHTML=W28_HM.map(m=>`<button class="smchip${w28H.metric===m[0]?' on':''}" onclick="w28HistSet('metric','${m[0]}')">${sk?m[1]:m[2]}</button>`).join('');
@@ -1900,9 +1903,15 @@ async function w28HistLoad(){
   msg.style.display='flex';msg.textContent=sk?'Načítavam…':'Loading…';
   try{
     const ac=new AbortController();const t=setTimeout(()=>ac.abort(),20000);
+    if(w28H.range==='y'){
+      const r=await fetch(w28StUrl('?mode=log'),{signal:ac.signal,cache:'no-store'}).then(x=>x.json());clearTimeout(t);
+      if(tok!==w28H.tok)return;
+      w28H.log=(r&&r.days)||{};
+      w28H.pts=Object.keys(w28H.log).sort().map(d=>{const o=w28H.log[d];return Object.assign({t:Math.round(new Date(d+'T12:00:00').getTime()/1000),d:d,temp:o.tavg,hum:o.havg,press:(o.pmax!=null&&o.pmin!=null)?+((o.pmax+o.pmin)/2).toFixed(1):null,wind:o.wavg,gust:o.gmax,dir:o.dir,rate:o.rate},o,{rain:o.rain});});
+    }else{
     const r=await fetch(w28StUrl('?mode=history&range='+w28H.range),{signal:ac.signal,cache:'no-store'}).then(x=>x.json());clearTimeout(t);
     if(tok!==w28H.tok)return;
-    w28H.pts=(r&&r.pts)||[];
+    w28H.pts=(r&&r.pts)||[];}
   }catch(e){if(tok!==w28H.tok)return;w28H.pts=[];}
   w28HistDraw();
 }
@@ -1910,6 +1919,7 @@ function w28HistDraw(){
   const cv=document.getElementById('sthist-cv'),sum=document.getElementById('sthist-sum'),msg=document.getElementById('sth-msg');
   if(!cv||!w28H.pts)return;
   const pts=w28H.pts,sk=S.lang==='sk',m=w28H.metric,loc_=(typeof loc==='function')?loc():'sk-SK';
+  const Y=w28H.range==='y';try{w28HistRec(Y,pts);}catch(e){}
   const cs=getComputedStyle(document.documentElement),col=n=>(cs.getPropertyValue(n)||'').trim();
   const cMain=col('--orange')||'#e0a45a',cAlt=col('--blue')||'#c9a27a',cTx=col('--text2')||'#999',cGrid=col('--border')||'#333';
   const wrap=cv.parentElement,W=wrap.clientWidth||340,H=230,dpr=window.devicePixelRatio||1;
@@ -1919,20 +1929,20 @@ function w28HistDraw(){
   msg.style.display='none';
   const PL=40,PR=10,PT=10,PB=24,pw=W-PL-PR,ph=H-PT-PB;
   const F=S.tu==='F',MPH=S.wu==='mph';
-  const cfg={temp:{k:'temp',u:F?'°F':'°C',cv:v=>F?v*9/5+32:v,d:1},hum:{k:'hum',u:' %',cv:v=>v,d:0},press:{k:'press',u:' hPa',cv:v=>v,d:1},wind:{k:'wind',k2:'gust',u:MPH?' mph':' km/h',cv:v=>MPH?v*.621:v,d:1}}[m];
+  const cfg={temp:{k:'temp',k2:Y?'tmax':undefined,u:F?'°F':'°C',cv:v=>F?v*9/5+32:v,d:1},hum:{k:'hum',u:' %',cv:v=>v,d:0},press:{k:'press',u:' hPa',cv:v=>v,d:1},wind:{k:'wind',k2:'gust',u:MPH?' mph':' km/h',cv:v=>MPH?v*.621:v,d:1}}[m];
   const fmt=(v,d)=>(+v).toFixed(d).replace('.',sk?',':'.');
   x.font='500 10px Inter,sans-serif';x.textBaseline='middle';
   const t0=pts[0].t,t1=pts[pts.length-1].t,span=Math.max(1,t1-t0);
-  const xl=(t,i,n)=>{const d=new Date(t*1000);return w28H.range==='24h'?d.toLocaleTimeString(loc_,{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(loc_,{weekday:'short',day:'numeric'});};
+  const xl=(t,i,n)=>{const d=new Date(t*1000);return w28H.range==='24h'?d.toLocaleTimeString(loc_,{hour:'2-digit',minute:'2-digit'}):Y?d.toLocaleDateString(loc_,{day:'numeric',month:'short'}):d.toLocaleDateString(loc_,{weekday:'short',day:'numeric'});};
   const xTicks=()=>{x.fillStyle=cTx;x.textAlign='center';x.textBaseline='top';const n=4;for(let i=0;i<=n;i++){const t=t0+span*i/n;const px=PL+pw*i/n;x.textAlign=i===0?'left':i===n?'right':'center';x.fillText(xl(t),px,H-PB+7);}};
   if(m==='rain'){
     // zrážky = prírastky kumulatívneho úhrnu (nuluje sa o polnoci)
     const b=new Map();let prev=null,peak=0,total=0;
     pts.forEach(p=>{
       if(p.rain==null)return;
-      const dl=prev&&prev.d===p.d?Math.max(0,p.rain-prev.rain):(prev?p.rain:0);prev=p;
+      const dl=Y?p.rain:(prev&&prev.d===p.d?Math.max(0,p.rain-prev.rain):(prev?p.rain:0));prev=p;
       const dt=new Date(p.t*1000);
-      const key=w28H.range==='24h'?p.d+' '+String(dt.getHours()).padStart(2,'0'):p.d;
+      const key=w28H.range==='24h'?p.d+' '+String(dt.getHours()).padStart(2,'0'):(Y&&pts.length>62?p.d.slice(0,7):p.d);
       b.set(key,(b.get(key)||0)+dl);total+=dl;if(p.rate!=null)peak=Math.max(peak,p.rate);
     });
     const arr=[...b.entries()],n=arr.length||1,mx=Math.max(1,...arr.map(e=>e[1]));
@@ -1941,10 +1951,10 @@ function w28HistDraw(){
     const bw=pw/n;x.fillStyle=cAlt;
     arr.forEach((e,i)=>{const h=ph*e[1]/mx;x.globalAlpha=.9;x.fillRect(PL+i*bw+bw*.15,PT+ph-h,bw*.7,Math.max(h,e[1]>0?1.5:0));x.globalAlpha=1;});
     x.fillStyle=cTx;x.textBaseline='top';
-    const lab=k=>w28H.range==='24h'?k.slice(11)+':00':new Date(k+'T12:00:00').toLocaleDateString(loc_,{weekday:'short',day:'numeric'});
+    const lab=k=>w28H.range==='24h'?k.slice(11)+':00':Y?(k.length===7?new Date(k+'-15T12:00:00').toLocaleDateString(loc_,{month:'short',year:'2-digit'}):new Date(k+'T12:00:00').toLocaleDateString(loc_,{day:'numeric',month:'short'})):new Date(k+'T12:00:00').toLocaleDateString(loc_,{weekday:'short',day:'numeric'});
     [0,Math.floor((arr.length-1)/2),arr.length-1].filter((v,i,a)=>arr.length&&a.indexOf(v)===i).forEach(i=>{x.textAlign=i===0?'left':i===arr.length-1?'right':'center';x.fillText(lab(arr[i][0]),PL+i*bw+bw/2,H-PB+7);});
     const tile=(l,v)=>`<div style="background:var(--card2);border-radius:12px;padding:10px 12px"><div style="font-size:.68rem;color:var(--text2);margin-bottom:3px">${l}</div><div style="font-size:1rem;font-weight:600">${v}</div></div>`;
-    sum.innerHTML=tile(sk?'Spolu':'Total',fmt(total,1)+' mm')+tile(sk?'Max intenzita':'Peak rate',fmt(peak,1)+' mm/h')+tile(sk?'Najviac':'Most',arr.length?fmt(Math.max(...arr.map(e=>e[1])),1)+' mm':'–');
+    sum.innerHTML=tile(sk?'Spolu':'Total',fmt(total,1)+' mm')+tile(sk?'Max intenzita':'Peak rate',fmt(Y?Math.max(0,...pts.map(p=>p.rate||0)):peak,1)+' mm/h')+tile(sk?(Y&&pts.length>62?'Najviac mesiac':'Najviac'):(Y&&pts.length>62?'Wettest month':'Most'),arr.length?fmt(Math.max(...arr.map(e=>e[1])),1)+' mm':'–');
     return;
   }
   const A=pts.filter(p=>p[cfg.k]!=null).map(p=>({t:p.t,v:cfg.cv(p[cfg.k])}));
@@ -1966,9 +1976,50 @@ function w28HistDraw(){
   const tile=(l,v)=>`<div style="background:var(--card2);border-radius:12px;padding:10px 12px"><div style="font-size:.68rem;color:var(--text2);margin-bottom:3px">${l}</div><div style="font-size:1rem;font-weight:600">${v}</div></div>`;
   const d=cfg.d,u=cfg.u;
   let t3=tile(sk?'Min':'Min',fmt(Math.min(...vals),d)+u)+tile('Max',fmt(Math.max(...vals),d)+u)+tile(sk?'Priemer':'Avg',fmt(avg,d)+u);
-  if(B.length)t3+=tile(sk?'Max nárazy':'Max gust',fmt(Math.max(...B.map(p=>p.v)),d)+u)+tile(sk?'Teraz':'Now',fmt(last.v,d)+u);
+  if(Y&&m==='temp'){const lo2=pts.filter(p=>p.tmin!=null).map(p=>cfg.cv(p.tmin));t3=tile(sk?'Min (deň)':'Min (day)',fmt(Math.min(...lo2),d)+u)+tile(sk?'Max (deň)':'Max (day)',fmt(Math.max(...B.map(p=>p.v)),d)+u)+tile(sk?'Priemer':'Avg',fmt(avg,d)+u);}
+  else if(B.length)t3+=tile(sk?'Max nárazy':'Max gust',fmt(Math.max(...B.map(p=>p.v)),d)+u)+tile(sk?'Teraz':'Now',fmt(last.v,d)+u);
   sum.innerHTML=t3;
 }
+function w28HistRec(Y,pts){
+  const el=document.getElementById('sthist-rec');if(!el)return;
+  if(!Y||!pts||!pts.length){el.style.display='none';el.innerHTML='';return;}
+  const sk=S.lang==='sk',F=S.tu==='F',MPH=S.wu==='mph',loc_=(typeof loc==='function')?loc():'sk-SK';
+  const T=v=>(F?v*9/5+32:v).toFixed(1).replace('.',sk?',':'.')+(F?' °F':' °C'),Wd=v=>(MPH?v*.621:v).toFixed(0)+(MPH?' mph':' km/h'),N=(v,d)=>(+v).toFixed(d).replace('.',sk?',':'.');
+  const dt=d=>new Date(d+'T12:00:00').toLocaleDateString(loc_,{day:'numeric',month:'short',year:'numeric'});
+  const best=(k,max)=>{let b=null;pts.forEach(p=>{if(p[k]==null)return;if(!b||(max?p[k]>b[k]:p[k]<b[k]))b=p;});return b;};
+  const rows=[];
+  const add=(l,b,f)=>{if(b)rows.push([l,f(b),dt(b.d)]);};
+  add(sk?'Najteplejší deň':'Hottest day',best('tmax',1),b=>T(b.tmax));
+  add(sk?'Najchladnejšia noc':'Coldest night',best('tmin',0),b=>T(b.tmin));
+  add(sk?'Najsilnejší náraz':'Strongest gust',best('gmax',1),b=>Wd(b.gmax));
+  add(sk?'Najsilnejší priemerný vietor':'Highest avg wind',best('wmax',1),b=>Wd(b.wmax));
+  add(sk?'Najviac zrážok za deň':'Wettest day',best('rain',1),b=>N(b.rain,1)+' mm');
+  add(sk?'Najvyšší tlak':'Highest pressure',best('pmax',1),b=>N(b.pmax,1)+' hPa');
+  add(sk?'Najnižší tlak':'Lowest pressure',best('pmin',0),b=>N(b.pmin,1)+' hPa');
+  add(sk?'Najvyššia vlhkosť':'Highest humidity',best('hmax',1),b=>N(b.hmax,0)+' %');
+  add(sk?'Najnižšia vlhkosť':'Lowest humidity',best('hmin',0),b=>N(b.hmin,0)+' %');
+  add(sk?'Najvyšší UV':'Highest UV',best('uv',1),b=>N(b.uv,0));
+  const rain=pts.reduce((a,p)=>a+(p.rain||0),0),wet=pts.filter(p=>(p.rain||0)>=1).length,frost=pts.filter(p=>p.tmin!=null&&p.tmin<0).length,ice=pts.filter(p=>p.tmax!=null&&p.tmax<0).length,hot=pts.filter(p=>p.tmax!=null&&p.tmax>=30).length;
+  const tav=pts.filter(p=>p.tavg!=null),ta=tav.length?tav.reduce((a,p)=>a+p.tavg,0)/tav.length:null;
+  const tile=(l,v,s2)=>`<div style="background:var(--card2);border-radius:12px;padding:10px 12px;min-width:0"><div style="font-size:.68rem;color:var(--text2);margin-bottom:3px">${l}</div><div style="font-size:1rem;font-weight:600">${v}</div>${s2?`<div style="font-size:.66rem;color:var(--text2);margin-top:2px">${s2}</div>`:''}</div>`;
+  const cnt=[tile(sk?'Dní v zázname':'Days recorded',pts.length),tile(sk?'Zrážky spolu':'Total rain',N(rain,1)+' mm'),tile(sk?'Daždivé dni (≥1 mm)':'Rainy days (≥1 mm)',wet),tile(sk?'Dni s mrazom':'Frost days',frost,sk?'min < 0 °':'min < 0 °'),tile(sk?'Ľadové dni':'Ice days',ice,sk?'max < 0 °':'max < 0 °'),tile(sk?'Horúce dni':'Hot days',hot,'max ≥ 30 °')];
+  el.style.display='block';
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">${cnt.join('')}</div>
+  <div class="card" style="padding:4px 14px;margin-top:10px;">${rows.map(r=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);"><span style="font-size:.78rem;color:var(--text2)">${r[0]}</span><span style="text-align:right"><b style="font-size:.9rem">${r[1]}</b><br><span style="font-size:.66rem;color:var(--text2)">${r[2]}</span></span></div>`).join('')}</div>
+  <div style="display:flex;gap:8px;margin-top:10px;"><button class="smchip on" style="flex:1" onclick="w28HistExport('csv')">${sk?'Export CSV':'Export CSV'}</button><button class="smchip" style="flex:1" onclick="w28HistExport('json')">Export JSON</button></div>
+  <div style="font-size:.66rem;color:var(--text2);margin-top:8px;text-align:center">${sk?'Údaje ukladá server dvaosem.com každý deň (od '+dt(pts[0].d)+').':'Daily data is stored on the dvaosem.com server (since '+dt(pts[0].d)+').'}</div>`;
+}
+function w28HistExport(fmt){
+  const L=w28H.log||{},ks=Object.keys(L).sort();if(!ks.length)return;
+  const cols=['tmax','tmin','tavg','hmax','hmin','havg','dmax','dmin','davg','pmax','pmin','ptr','wmax','wavg','gmax','gavg','dir','chmin','himax','rain','rate','uv','solar'];
+  let body,mime,name='weather28-station-'+ks[0]+'_'+ks[ks.length-1];
+  if(fmt==='json'){body=JSON.stringify({station:'Viničné',units:{temp:'°C',wind:'km/h',pressure:'hPa',rain:'mm'},days:L},null,1);mime='application/json';name+='.json';}
+  else{body='\ufeff'+['date'].concat(cols).join(';')+'\r\n'+ks.map(d=>[d].concat(cols.map(c=>L[d][c]==null?'':String(L[d][c]).replace('.',','))).join(';')).join('\r\n');mime='text/csv';name+='.csv';}
+  if(window.AndroidBridge&&typeof AndroidBridge.shareFile==='function'){try{AndroidBridge.shareFile(name,mime,body);return;}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:mime+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+// jedna návšteva appky = server doplní denný log (raz za 6 h)
+setTimeout(()=>{try{const k='w28logts',t=+localStorage.getItem(k)||0;if(Date.now()-t>6*3600e3){localStorage.setItem(k,String(Date.now()));fetch(w28StUrl('?mode=log'),{cache:'no-store'}).catch(()=>{});}}catch(e){}},8000);
 window.addEventListener('resize',()=>{try{if(document.getElementById('sthist').classList.contains('open'))w28HistDraw();}catch(e){}});
 function renderStation(d){
   const el=document.getElementById('stcard');if(!el)return;
