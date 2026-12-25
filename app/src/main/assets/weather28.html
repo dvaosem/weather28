@@ -1953,6 +1953,8 @@ function w28HistDraw(){
     for(let v=0;v<=mx+1e-9;v+=nst){const y=PT+ph*(1-v/mx);x.beginPath();x.moveTo(PL,y);x.lineTo(W-PR,y);x.stroke();x.fillText(fmt(v,nst<1?1:0),PL-6,y);}
     const bw=pw/n;x.fillStyle=cAlt;
     arr.forEach((e,i)=>{const h=ph*e[1]/mx;x.globalAlpha=.9;x.fillRect(PL+i*bw+bw*.15,PT+ph-h,bw*.7,Math.max(h,e[1]>0?1.5:0));x.globalAlpha=1;});
+    {const mi=arr.reduce((m,e,i)=>e[1]>arr[m][1]?i:m,0);x.fillStyle=cTx;x.textAlign='center';x.textBaseline='alphabetic';x.font='600 10px Inter,sans-serif';
+     arr.forEach((e,i)=>{if(!(e[1]>0)||!(bw>=24||i===mi))return;const h=ph*e[1]/mx;x.fillText(fmt(e[1],e[1]<10?1:0),PL+i*bw+bw/2,PT+ph-h-4);});x.font='500 10px Inter,sans-serif';}
     x.fillStyle=cTx;x.textBaseline='top';
     const lab=k=>w28H.range==='24h'?k.slice(11)+':00':Y?(k.length===7?new Date(k+'-15T12:00:00').toLocaleDateString(loc_,{month:'short',year:'2-digit'}):new Date(k+'T12:00:00').toLocaleDateString(loc_,{day:'numeric',month:'short'})):new Date(k+'T12:00:00').toLocaleDateString(loc_,{weekday:'short',day:'numeric'});
     [0,Math.floor((arr.length-1)/2),arr.length-1].filter((v,i,a)=>arr.length&&a.indexOf(v)===i).forEach(i=>{x.textAlign=i===0?'left':i===arr.length-1?'right':'center';x.fillText(lab(arr[i][0]),PL+i*bw+bw/2,H-PB+7);});
