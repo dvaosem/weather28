@@ -72,6 +72,18 @@ object WidgetPrefs {
         prefs(ctx).edit().putString("app_lang", l).apply()
         return changed
     }
+    // 12 h / 24 h clock chosen in the app: widget rain note, notifications
+    fun is12h(ctx: Context) = prefs(ctx).getBoolean("app_clock12", false)
+    /** @return true when the stored value changed */
+    fun saveClock12(ctx: Context, v: Boolean): Boolean {
+        val changed = is12h(ctx) != v
+        prefs(ctx).edit().putBoolean("app_clock12", v).apply()
+        return changed
+    }
+    /** "15:05" or "3:05 PM" */
+    fun clockFormat(h12: Boolean) =
+        if (h12) java.text.SimpleDateFormat("h:mm a", java.util.Locale.US)
+        else java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
     /** Context whose resources use the app language instead of the phone language. */
     fun localized(ctx: Context): Context {
         val cfg = android.content.res.Configuration(ctx.resources.configuration)
