@@ -2772,7 +2772,8 @@ function drawDailyGraf(d){
 }
 
 // SKI CARD (Ski28)
-let skiBusy=false,skiOps=null,skiX={};
+let skiBusy=false,skiOps=null,skiSnow=null,skiX={};
+function skiSnowLoad(){return fetch('https://dvaosem.com/ski28/snow-proxy.php').then(r=>r.json()).then(j=>j&&j.ok?j:null).catch(()=>null);}
 function skiTog(id){skiX[id]=!skiX[id];const e=document.getElementById('ski-it-'+id);if(e)e.classList.toggle('ski-x',!!skiX[id]);}
 function skiList(){
   const all=window.SKI_ALL||[];const f=window.skiFavGet?skiFavGet():[];
@@ -2783,24 +2784,28 @@ function skiRate(snow,t){
   return[r[0],'ski-'+r[1]];
 }
 function skiPaint(list,arr){
+  if(skiSnow===null){skiSnow=false;skiSnowLoad().then(j=>{skiSnow=j||false;if(j)skiPaint(list,arr)});}
   if(skiOps===null&&window.skiOpsLoad){skiOps=false;skiOpsLoad().then(j=>{skiOps=j||false;if(j)skiPaint(list,arr)});}
   const el=document.getElementById('ski-body');if(!el)return;
   const sk=S.lang==='sk';
   const rows=list.map((r,i)=>{
     const d=arr[i];if(!d||!d.current||!d.hourly||!Array.isArray(d.hourly.time)||!Array.isArray(d.hourly.snow_depth))return null;
     let idx=d.hourly.time.indexOf(d.current.time.slice(0,13)+':00');if(idx<0)idx=0;
-    const snow=Math.round((d.hourly.snow_depth[idx]||0)*100);
+    const model=Math.round((d.hourly.snow_depth[idx]||0)*100);
+    const real=skiSnow&&skiSnow.resorts&&skiSnow.resorts[r.id];const hasReal=!!(real&&real.ok&&real.min!=null);
+    const snow=hasReal?real.min:model;
     const s=skiState(r.id,skiOps||null,snow,d.current.temperature_2m,S.lang);
     const n3=d.daily?skiNew3(d.daily.snowfall_sum):0;
-    return{r,snow,s,n3};
+    return{r,snow,s,n3,model,real:hasReal?real:null};
   }).filter(Boolean).sort((a,b)=>a.s[2]-b.s[2]);
   if(!rows.length){skiMsg(sk?'Dáta sa nepodarilo načítať.':'Could not load data.');return false;}
-  el.innerHTML=rows.map(({r,snow,s,n3})=>{
+  el.innerHTML=rows.map(({r,snow,s,n3,model,real})=>{
     const ops=window.skiOpsText&&skiOps?skiOpsText(r.id,skiOps,S.lang):null;
     const cnt=[r.sl?r.sl+(sk?' zjazdoviek':' slopes'):'',r.li?r.li+(sk?' vlekov/lanoviek':' lifts'):''].filter(Boolean).join(' · ');
-    const det=[ops,cnt,'<a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a>'+(r.cam?' · <a href="'+r.cam+'" target="_blank" rel="noopener">'+(sk?'Webkamera':'Webcam')+'</a>':'')].filter(Boolean).join('<br>');
-    return `<div class="ski-it${skiX[r.id]?' ski-x':''}" id="ski-it-${r.id}"><div class="ski-row" onclick="skiTog('${r.id}')"><div><div class="ski-nm">${r.n}</div><div class="ski-sub">${r.el} m${n3>0?' · +'+n3+' cm / 3 '+(sk?'dni':'days'):''}</div></div><div class="ski-v"><b>${snow} cm</b><span class="ski-bd ski-${s[1]}">${s[0]}</span></div></div><div class="ski-det">${det}</div></div>`;
-  }).join('')+`<div class="ski-ft"><span>${sk?'Modelový sneh (Open-Meteo)':'Modelled snow (Open-Meteo)'}</span><a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a></div>`;
+    const mdl=real?(sk?'Modelový sneh (Open-Meteo): ':'Modelled snow (Open-Meteo): ')+model+' cm':null;
+    const det=[ops,cnt,mdl,'<a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a>'+(r.cam?' · <a href="'+r.cam+'" target="_blank" rel="noopener">'+(sk?'Webkamera':'Webcam')+'</a>':'')].filter(Boolean).join('<br>');
+    return `<div class="ski-it${skiX[r.id]?' ski-x':''}" id="ski-it-${r.id}"><div class="ski-row" onclick="skiTog('${r.id}')"><div><div class="ski-nm">${r.n}</div><div class="ski-sub">${r.el} m${n3>0?' · +'+n3+' cm / 3 '+(sk?'dni':'days'):''}</div>${ops?`<div class="ski-sub">${ops.replace(/ · (stav|as of) .*$/,'')}</div>`:''}</div><div class="ski-v"><b>${real?real.text.replace(/\s*-\s*/,'–'):'~'+snow+' cm'}</b><span class="ski-bd ski-${s[1]}">${s[0]}</span></div></div><div class="ski-det">${det}</div></div>`;
+  }).join('')+`<div class="ski-ft"><span>${rows.some(x=>x.real)?(sk?'Sneh: HolidayInfo.sk (hlásia strediská)'+(rows.some(x=>!x.real)?' · ~ = model':''):'Snow: HolidayInfo.sk (reported by resorts)'+(rows.some(x=>!x.real)?' · ~ = model':'')):(sk?'Modelový sneh (Open-Meteo)':'Modelled snow (Open-Meteo)')}</span><a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a></div>`;
 }
 function skiMsg(txt){const el=document.getElementById('ski-body');if(el)el.innerHTML='<div class="ski-ft"><span>'+txt+'</span></div>';}
 async function renderSki(){
