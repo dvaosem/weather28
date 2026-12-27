@@ -91,6 +91,7 @@ header{position:relative;}
 .ski-det{display:none;padding:0 14px 10px;font-size:0.72rem;color:var(--text2);line-height:1.6;}
 .ski-x .ski-det{display:block;}
 .ski-det a{color:var(--text2);}
+.ski-cam{color:var(--text2);margin-left:4px;text-decoration:none;display:inline-block;padding:4px;}
 .ski-nm{font-weight:600;font-size:0.9rem;}
 .ski-sub{font-size:0.7rem;color:var(--text2);margin-top:1px;}
 .ski-v{display:flex;align-items:center;gap:10px;font-size:0.85rem;white-space:nowrap;}
@@ -2773,6 +2774,9 @@ function drawDailyGraf(d){
 
 // SKI CARD (Ski28)
 let skiBusy=false,skiOps=null,skiSnow=null,skiX={};
+const SKI_CAMS={jasna:[['Chopok sever','chopok-sever'],['Chopok juh','chopok-juh']],donovaly:[['Záhradište','donovaly-zahradiste'],['Nová hoľa','donovaly-nova-hola']],tale:[['Tále','tale']],strbske:[['Štrbské Pleso','strbske-pleso'],['Mostíky','strbske-pleso-mostiky']],lomnica:[['Skalnaté pleso','skalnate-pleso']],rohace:[['Spálená – vrch','rohace-spalena-vrch']],pezinok:[['Pezinská Baba','pezinska-baba']],bachledka:[['Bachledova dolina','bachledova-dolina']]};
+function skiCamUrl(slug){return 'https://www.holidayinfo.sk/sk/kamery/'+slug;}
+const SKI_CAM_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
 function skiSnowLoad(){return fetch('https://dvaosem.com/ski28/snow-proxy.php').then(r=>r.json()).then(j=>j&&j.ok?j:null).catch(()=>null);}
 function skiTog(id){skiX[id]=!skiX[id];const e=document.getElementById('ski-it-'+id);if(e)e.classList.toggle('ski-x',!!skiX[id]);}
 function skiList(){
@@ -2802,9 +2806,10 @@ function skiPaint(list,arr){
   el.innerHTML=rows.map(({r,snow,s,n3,model,real})=>{
     const ops=window.skiOpsText&&skiOps?skiOpsText(r.id,skiOps,S.lang):null;
     const cnt=[r.sl?r.sl+(sk?' zjazdoviek':' slopes'):'',r.li?r.li+(sk?' vlekov/lanoviek':' lifts'):''].filter(Boolean).join(' · ');
+    const cams=(SKI_CAMS[r.id]||[]).map(c=>[c[0],skiCamUrl(c[1])]);if(!cams.length&&r.cam)cams.push([sk?'Webkamera':'Webcam',r.cam]);
     const mdl=real?(sk?'Modelový sneh (Open-Meteo): ':'Modelled snow (Open-Meteo): ')+model+' cm':null;
-    const det=[ops,cnt,mdl,'<a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a>'+(r.cam?' · <a href="'+r.cam+'" target="_blank" rel="noopener">'+(sk?'Webkamera':'Webcam')+'</a>':'')].filter(Boolean).join('<br>');
-    return `<div class="ski-it${skiX[r.id]?' ski-x':''}" id="ski-it-${r.id}"><div class="ski-row" onclick="skiTog('${r.id}')"><div><div class="ski-nm">${r.n}</div><div class="ski-sub">${r.el} m${n3>0?' · +'+n3+' cm / 3 '+(sk?'dni':'days'):''}</div>${ops?`<div class="ski-sub">${ops.replace(/ · (stav|as of) .*$/,'')}</div>`:''}</div><div class="ski-v"><b>${real?real.text.replace(/\s*-\s*/,'–'):'~'+snow+' cm'}</b><span class="ski-bd ski-${s[1]}">${s[0]}</span></div></div><div class="ski-det">${det}</div></div>`;
+    const det=[ops,cnt,mdl,'<a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a>'+(cams.length?'<br>'+SKI_CAM_SVG+' '+cams.map(c=>'<a href="'+c[1]+'" target="_blank" rel="noopener">'+c[0]+'</a>').join(' · '):'')].filter(Boolean).join('<br>');
+    return `<div class="ski-it${skiX[r.id]?' ski-x':''}" id="ski-it-${r.id}"><div class="ski-row" onclick="skiTog('${r.id}')"><div><div class="ski-nm">${r.n}${cams.length?` <a class="ski-cam" href="${cams[0][1]}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="${sk?'Živá kamera':'Live camera'}: ${cams[0][0]}" title="${cams[0][0]}">${SKI_CAM_SVG}</a>`:''}</div><div class="ski-sub">${r.el} m${n3>0?' · +'+n3+' cm / 3 '+(sk?'dni':'days'):''}</div>${ops?`<div class="ski-sub">${ops.replace(/ · (stav|as of) .*$/,'')}</div>`:''}</div><div class="ski-v"><b>${real?real.text.replace(/\s*-\s*/,'–'):'~'+snow+' cm'}</b><span class="ski-bd ski-${s[1]}">${s[0]}</span></div></div><div class="ski-det">${det}</div></div>`;
   }).join('')+`<div class="ski-ft"><span>${rows.some(x=>x.real)?(sk?'Sneh: HolidayInfo.sk (hlásia strediská)'+(rows.some(x=>!x.real)?' · ~ = model':''):'Snow: HolidayInfo.sk (reported by resorts)'+(rows.some(x=>!x.real)?' · ~ = model':'')):(sk?'Modelový sneh (Open-Meteo)':'Modelled snow (Open-Meteo)')}</span><a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a></div>`;
 }
 function skiMsg(txt){const el=document.getElementById('ski-body');if(el)el.innerHTML='<div class="ski-ft"><span>'+txt+'</span></div>';}
