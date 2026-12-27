@@ -2774,8 +2774,8 @@ function drawDailyGraf(d){
 
 // SKI CARD (Ski28)
 let skiBusy=false,skiOps=null,skiSnow=null,skiX={};
-const SKI_CAMS={jasna:[['Chopok sever','chopok-sever'],['Chopok juh','chopok-juh']],donovaly:[['Záhradište','donovaly-zahradiste'],['Nová hoľa','donovaly-nova-hola']],tale:[['Tále','tale']],strbske:[['Štrbské Pleso','strbske-pleso'],['Mostíky','strbske-pleso-mostiky']],lomnica:[['Skalnaté pleso','skalnate-pleso']],rohace:[['Spálená – vrch','rohace-spalena-vrch']],pezinok:[['Pezinská Baba','pezinska-baba']],bachledka:[['Bachledova dolina','bachledova-dolina']]};
-function skiCamUrl(slug){return 'https://www.holidayinfo.sk/sk/kamery/'+slug;}
+const SKI_CAMS={jasna:[['Chopok sever','chopok-sever'],['Chopok juh','chopok-juh']],myto:[['Mýto Ski & Bike','https://www.skiinfo.fr/horehronie/myto-pod-dumbierom/webcams']],donovaly:[['Záhradište','donovaly-zahradiste'],['Nová hoľa','donovaly-nova-hola']],tale:[['Tále','tale']],strbske:[['Štrbské Pleso','strbske-pleso'],['Mostíky','strbske-pleso-mostiky']],lomnica:[['Skalnaté pleso','skalnate-pleso']],rohace:[['Spálená – vrch','rohace-spalena-vrch']],pezinok:[['Pezinská Baba','pezinska-baba']],bachledka:[['Bachledova dolina','bachledova-dolina']]};
+function skiCamUrl(slug){return slug.startsWith('http')?slug:'https://www.holidayinfo.sk/sk/kamery/'+slug;}
 const SKI_CAM_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
 function skiSnowLoad(){return fetch('https://dvaosem.com/ski28/snow-proxy.php').then(r=>r.json()).then(j=>j&&j.ok?j:null).catch(()=>null);}
 function skiTog(id){skiX[id]=!skiX[id];const e=document.getElementById('ski-it-'+id);if(e)e.classList.toggle('ski-x',!!skiX[id]);}
