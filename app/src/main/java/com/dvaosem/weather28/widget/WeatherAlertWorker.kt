@@ -305,7 +305,6 @@ class WeatherAlertWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, p
             if (AlertPrefs.wasAlerted(ctx, "ma-$id")) continue
             AlertPrefs.markAlerted(ctx, "ma-$id")
 
-            val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
             val level = info.optJSONArray("parameter")?.let { ps ->
                 (0 until ps.length()).map { ps.getJSONObject(it) }.firstOrNull { it.optString("valueName") == "awareness_level" }
                     ?.optString("value")?.substringAfter(";")?.substringBefore(";")?.trim()
@@ -313,9 +312,27 @@ class WeatherAlertWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, p
             val badge = when (level) { "red" -> "🔴"; "orange" -> "🟠"; else -> "🟡" }
             val title = "$badge ${info.optString("event")} · $city"
             val text = info.optString("headline") + "\n" +
-                    (if (WidgetPrefs.isEn(ctx)) "Valid " else "Platí ") +
-                    "${hm.format(java.util.Date(onset))}–${hm.format(java.util.Date(expires))} · SHMÚ"
+                    validity(onset, expires, now, WidgetPrefs.isEn(ctx)) + " · SHMÚ"
             notify(ctx, 1100 + (id.hashCode() and 0xff), title, text, "storm")
+        }
+    }
+
+    /** "Valid 27 Dec 11:50 – 28 Dec 10:00"; the dates are left out only when it all happens today. */
+    private fun validity(from: Long, to: Long, now: Long, en: Boolean): String {
+        val loc = if (en) java.util.Locale.ENGLISH else java.util.Locale("sk")
+        val hm = java.text.SimpleDateFormat("HH:mm", loc)
+        val day = java.text.SimpleDateFormat(if (en) "d MMM" else "d.M.", loc)
+        val today = day.format(java.util.Date(now))
+        val d1 = day.format(java.util.Date(from))
+        val word = if (en) "Valid" else "Platí"
+        if (to <= 0L) return "$word ${if (en) "from" else "od"} $d1 ${hm.format(java.util.Date(from))}"
+        val d2 = day.format(java.util.Date(to))
+        val t1 = hm.format(java.util.Date(from))
+        val t2 = hm.format(java.util.Date(to))
+        return when {
+            d1 != d2 -> "$word $d1 $t1 – $d2 $t2"
+            d1 != today -> "$word $d1 $t1 – $t2"
+            else -> "$word $t1 – $t2"
         }
     }
 
