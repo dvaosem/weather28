@@ -282,6 +282,8 @@ class MainActivity : AppCompatActivity() {
         checkLocationPermission()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                // safety: if the WebView ever navigated away from the app page, go back there first
+                if (webView.canGoBack()) { webView.goBack(); return }
                 // 1) let the page close its top-most overlay (settings, day detail, info, radar)
                 webView.evaluateJavascript("(window.w28Back&&window.w28Back())?'1':'0'") { r ->
                     if (r != null && r.contains("1")) return@evaluateJavascript
@@ -330,6 +332,16 @@ class MainActivity : AppCompatActivity() {
 
         webView.webViewClient = object : WebViewClient() {
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {}
+            // links (webcams, Ski28, ...) open in the system browser, so Back returns to the app
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (!request.isForMainFrame) return false
+                val u = request.url
+                if (u.scheme == "http" || u.scheme == "https") {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) { e.printStackTrace() }
+                    return true
+                }
+                return false
+            }
         }
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
