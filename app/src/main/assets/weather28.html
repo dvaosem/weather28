@@ -808,6 +808,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
     <div class="sr"><div><div class="sl2">Teplota</div></div><div class="tog"><button class="to on" id="tc" onclick="setTU('C')">°C</button><button class="to" id="tf" onclick="setTU('F')">°F</button></div></div>
     <div class="sr"><div><div class="sl2">Vietor</div></div><div class="tog"><button class="to on" id="wk" onclick="setWU('kmh')">km/h</button><button class="to" id="wm" onclick="setWU('mph')">mph</button></div></div>
     <div class="sr"><div><div class="sl2">Zrážky</div></div><div class="tog"><button class="to on" id="pm" onclick="setPU('mm')">mm</button><button class="to" id="pi" onclick="setPU('in')">inch</button></div></div>
+    <div class="sr"><div><div class="sl2">Formát času</div></div><div class="tog"><button class="to on" id="t24" onclick="setCF('24')">24&nbsp;h</button><button class="to" id="t12" onclick="setCF('12')">12&nbsp;h</button></div></div>
     </div></div>
     <div class="sg" data-g="src"><button class="sgh" onclick="sgToggle(this)" aria-expanded="false"><span>Zdroje a presnosť</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="sgb">
     <div class="sr" style="flex-direction:column;align-items:stretch;gap:8px;"><div><div class="sl2">Zdroj dát</div><div style="font-size:0.62rem;opacity:0.55;margin-top:2px;">Minútový radar zrážok má len Open-Meteo a Best of</div></div><div class="tog"><button class="to on" id="srom" onclick="setSrc('openmeteo')">OM</button><button class="to" id="srmet" onclick="setSrc('metno')">Met.no</button><button class="to" id="srecm" onclick="setSrc('ecmwf')">ECMWF</button><button class="to" id="srbest" onclick="setSrc('best')">Best</button></div></div>
@@ -853,7 +854,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 function sgToggle(b){const g=b.parentNode;g.classList.toggle('open');b.setAttribute('aria-expanded',g.classList.contains('open'));try{const o={};document.querySelectorAll('.sg').forEach(x=>o[x.dataset.g]=x.classList.contains('open')?1:0);localStorage.setItem('w28sg',JSON.stringify(o));}catch(e){}}
 (function(){let o=null;try{o=JSON.parse(localStorage.getItem('w28sg'));}catch(e){}document.querySelectorAll('.sg').forEach(g=>{if(o&&g.dataset.g in o)g.classList.toggle('open',!!o[g.dataset.g]);g.firstElementChild.setAttribute('aria-expanded',g.classList.contains('open'));});})();
 const DEFAULT_ORDER=['cur','station','ai','radar','ski','hourly','fcchart','fclist'];
-let S={theme:'auto',tu:'C',wu:'kmh',pu:'mm',lang:'sk',src:'openmeteo',morningAlert:true,morningTime:'07:00',stormAlert:true,smartAlert:true,smartTime:'19:00',smartMask:31,cardOrder:[...DEFAULT_ORDER],cardHidden:{},cardCollapsed:{}};
+let S={theme:'auto',tu:'C',wu:'kmh',pu:'mm',cf:'24',lang:'sk',src:'openmeteo',morningAlert:true,morningTime:'07:00',stormAlert:true,smartAlert:true,smartTime:'19:00',smartMask:31,cardOrder:[...DEFAULT_ORDER],cardHidden:{},cardCollapsed:{}};
 function loadS(){try{const s=JSON.parse(localStorage.getItem('w28s'));if(s){S={...S,...s};if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('station')&&s.cardOrder.length===DEFAULT_ORDER.length-1){const i=s.cardOrder.indexOf('cur');s.cardOrder.splice(i+1,0,'station');}if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('ski')){const ri=s.cardOrder.indexOf('radar');s.cardOrder.splice(ri>=0?ri+1:s.cardOrder.length,0,'ski');}if(!s.cardOrder||s.cardOrder.length!==DEFAULT_ORDER.length)S.cardOrder=[...DEFAULT_ORDER];if(!s.cardHidden||typeof s.cardHidden!=='object')S.cardHidden={};}}catch(e){}}
 function saveS(){localStorage.setItem('w28s',JSON.stringify(S));}
 // FAVORITES
@@ -899,6 +900,8 @@ function applyPal(){const p=PAL_BG[S.pal]?S.pal:'sky';document.documentElement.s
 function setPal(p){S.pal=p;saveS();applyPal();}
 function setTU(u){S.tu=u;saveS();document.getElementById('tc').classList.toggle('on',u==='C');document.getElementById('tf').classList.toggle('on',u==='F');if(ld){renderCur(ld,ln,lc);renderH(ld);renderF(ld);}}
 function setWU(u){S.wu=u;saveS();document.getElementById('wk').classList.toggle('on',u==='kmh');document.getElementById('wm').classList.toggle('on',u==='mph');if(ld){renderCur(ld,ln,lc);renderF(ld);}}
+function setCF(v){S.cf=v;saveS();syncCF();applyLang(S.lang);w28SyncLang();try{if(radarFrames.length)showFrame(radarIdx);}catch(e){}}
+function syncCF(){document.getElementById('t24').classList.toggle('on',S.cf!=='12');document.getElementById('t12').classList.toggle('on',S.cf==='12');}
 function setPU(u){S.pu=u;saveS();document.getElementById('pm').classList.toggle('on',u==='mm');document.getElementById('pi').classList.toggle('on',u==='in');if(ld){renderCur(ld,ln,lc);renderH(ld);renderF(ld);}}
 function syncSrcButtons(){
   const s=S.src||'openmeteo';
@@ -1476,6 +1479,7 @@ function syncUI(){
   document.getElementById('wm').classList.toggle('on',S.wu==='mph');
   document.getElementById('pm').classList.toggle('on',S.pu==='mm');
   document.getElementById('pi').classList.toggle('on',S.pu==='in');
+  syncCF();
   syncSrcButtons();
   syncLangButtons();
   syncAlertUI();
@@ -1517,7 +1521,7 @@ const STATIC_EN={
  'Rozšírená mapa':'Extended map','← Späť':'← Back','Nastavenia':'Settings','Uložiť':'Save',
  'Téma':'Theme','Späť':'Back','Pôvodný':'Original','Spodná lišta':'Bottom bar','Panel (štýl Claude)':'Dock (Claude style)','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
  'Zdroj dát':'Data source','Minútový radar zrážok má len Open-Meteo a Best of':'Minute-by-minute rain is available only with Open-Meteo and Best of',
- 'Presnosť zdrojov':'Source accuracy','Vzhľad a jednotky':'Appearance & units','Vzhľad':'Appearance','Jednotky':'Units','Aplikácia':'App','Farby':'Colors','Obloha':'Sky','Šalvia':'Sage','Piesok':'Sand','Levanduľa':'Lavender','Auto':'Auto','Zdroje a presnosť':'Sources & accuracy','Každý deň sa porovná včerajšia predpoveď so skutočnosťou.':"Every day, yesterday's forecast is compared with what actually happened.",
+ 'Presnosť zdrojov':'Source accuracy','Vzhľad a jednotky':'Appearance & units','Vzhľad':'Appearance','Jednotky':'Units','Formát času':'Time format','Aplikácia':'App','Farby':'Colors','Obloha':'Sky','Šalvia':'Sage','Piesok':'Sand','Levanduľa':'Lavender','Auto':'Auto','Zdroje a presnosť':'Sources & accuracy','Každý deň sa porovná včerajšia predpoveď so skutočnosťou.':"Every day, yesterday's forecast is compared with what actually happened.",
  'Vynulovať':'Reset','Upozornenia':'Notifications','Upozornenia fungujú len v Android aplikácii.':'Notifications work only in the Android app.',
  'Ranné zhrnutie':'Morning summary','Predpoveď na deň ráno':"Today's forecast every morning",'Zap':'On','Vyp':'Off',
  'Čas ranného':'Morning time','Chytrá predpoveď':'Smart forecast','Upozornenie na zmenu počasia v najbližších 2 dňoch':'Heads-up about weather changes in the next 2 days','Čas chytrej predpovede':'Smart forecast time','Vyskúšať upozornenie':'Try the notification','Pošle skúšobné upozornenie hneď':'Sends a test notification right now','Búrky a dážď':'Storms & rain','Výstraha pri zrážkach':'Alerts for storms, heavy rain and wind',
@@ -1654,6 +1658,11 @@ function pushAlerts(){
 }
 
 // UNITS
+// clock: fClk(date) "15:05" / "3:05 PM", fHr(hour, suffix) "15:00" / "3 PM"
+function fClk(d){d=new Date(d);
+  if(S.cf!=='12')return d.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
+  const h=d.getHours();return (h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(h<12?' AM':' PM');}
+function fHr(h,suf){h=+h;return S.cf==='12'?(h%12||12)+(h<12?' AM':' PM'):String(h).padStart(2,'0')+(suf||':00');}
 function fT(c){return S.tu==='F'?Math.round(c*9/5+32)+'°F':Math.round(c)+'°C';}
 function fW(k){return S.wu==='mph'?Math.round(k*.621)+' mph':Math.round(k)+' km/h';}
 function fP(m,prob){
@@ -1944,7 +1953,7 @@ function w28HistDraw(){
   const fmt=(v,d)=>(+v).toFixed(d).replace('.',sk?',':'.');
   x.font='500 10px Inter,sans-serif';x.textBaseline='middle';
   const t0=pts[0].t,t1=pts[pts.length-1].t,span=Math.max(1,t1-t0);
-  const xl=(t,i,n)=>{const d=new Date(t*1000);return w28H.range==='24h'?d.toLocaleTimeString(loc_,{hour:'2-digit',minute:'2-digit'}):Y?d.toLocaleDateString(loc_,{day:'numeric',month:'short'}):d.toLocaleDateString(loc_,{weekday:'short',day:'numeric'});};
+  const xl=(t,i,n)=>{const d=new Date(t*1000);return w28H.range==='24h'?fClk(d):Y?d.toLocaleDateString(loc_,{day:'numeric',month:'short'}):d.toLocaleDateString(loc_,{weekday:'short',day:'numeric'});};
   const xTicks=()=>{x.fillStyle=cTx;x.textAlign='center';x.textBaseline='top';const n=4;for(let i=0;i<=n;i++){const t=t0+span*i/n;const px=PL+pw*i/n;x.textAlign=i===0?'left':i===n?'right':'center';x.fillText(xl(t),px,H-PB+7);}};
   if(m==='rain'){
     // zrážky = prírastky kumulatívneho úhrnu (nuluje sa o polnoci)
@@ -1964,7 +1973,7 @@ function w28HistDraw(){
     {const mi=arr.reduce((m,e,i)=>e[1]>arr[m][1]?i:m,0);x.fillStyle=cTx;x.textAlign='center';x.textBaseline='alphabetic';x.font='600 10px Inter,sans-serif';
      arr.forEach((e,i)=>{if(!(e[1]>0)||!(bw>=24||i===mi))return;const h=ph*e[1]/mx;x.fillText(fmt(e[1],e[1]<10?1:0),PL+i*bw+bw/2,PT+ph-h-4);});x.font='500 10px Inter,sans-serif';}
     x.fillStyle=cTx;x.textBaseline='top';
-    const lab=k=>w28H.range==='24h'?k.slice(11)+':00':Y?(k.length===7?new Date(k+'-15T12:00:00').toLocaleDateString(loc_,{month:'short',year:'2-digit'}):new Date(k+'T12:00:00').toLocaleDateString(loc_,{day:'numeric',month:'short'})):new Date(k+'T12:00:00').toLocaleDateString(loc_,{weekday:'short',day:'numeric'});
+    const lab=k=>w28H.range==='24h'?fHr(k.slice(11)):Y?(k.length===7?new Date(k+'-15T12:00:00').toLocaleDateString(loc_,{month:'short',year:'2-digit'}):new Date(k+'T12:00:00').toLocaleDateString(loc_,{day:'numeric',month:'short'})):new Date(k+'T12:00:00').toLocaleDateString(loc_,{weekday:'short',day:'numeric'});
     [0,Math.floor((arr.length-1)/2),arr.length-1].filter((v,i,a)=>arr.length&&a.indexOf(v)===i).forEach(i=>{x.textAlign=i===0?'left':i===arr.length-1?'right':'center';x.fillText(lab(arr[i][0]),PL+i*bw+bw/2,H-PB+7);});
     const tile=(l,v)=>`<div style="background:var(--card2);border-radius:12px;padding:10px 12px"><div style="font-size:.68rem;color:var(--text2);margin-bottom:3px">${l}</div><div style="font-size:1rem;font-weight:600">${v}</div></div>`;
     sum.innerHTML=tile(sk?'Spolu':'Total',fmt(total,1)+' mm')+tile(sk?'Max intenzita':'Peak rate',fmt(Y?Math.max(0,...pts.map(p=>p.rate||0)):peak,1)+' mm/h')+tile(sk?(Y&&pts.length>62?'Najviac mesiac':'Najviac'):(Y&&pts.length>62?'Wettest month':'Most'),arr.length?fmt(Math.max(...arr.map(e=>e[1])),1)+' mm':'–');
@@ -2334,7 +2343,7 @@ function w28TogMore(btn){
 
 function w28Details(d,i){
   const dy=d.daily,c=d.current,h=d.hourly,sk=S.lang==='sk',date=dy.time[i],today=i===0;
-  const tf=ts=>ts?new Date(ts).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}):'--:--';
+  const tf=ts=>ts?fClk(ts):'--:--';
   const prob=(dy.precipitation_probability_max&&dy.precipitation_probability_max[i])||0;
   const psum=(dy.precipitation_sum&&dy.precipitation_sum[i])||0;
   const idx=[];if(h&&h.time)for(let k=0;k<h.time.length;k++)if(h.time[k].slice(0,10)===date)idx.push(k);
@@ -2443,7 +2452,7 @@ function w28HeroParts(d,di){
       const tm=new Date(h.time[i]);
       if(tm<=now)continue;
       if(cols.length>=12&&tm.toDateString()!==now.toDateString())break;
-      cols.push({lbl:String(tm.getHours()).padStart(2,'0')+':00',temp:h.temperature_2m[i],code:h.weathercode[i],tier:(h.rainTier||[])[i]||0,night:w28Night(d,h.time[i]),prob:h.precipitation_probability?(h.precipitation_probability[i]||0):0});
+      cols.push({lbl:fHr(tm.getHours()),temp:h.temperature_2m[i],code:h.weathercode[i],tier:(h.rainTier||[])[i]||0,night:w28Night(d,h.time[i]),prob:h.precipitation_probability?(h.precipitation_probability[i]||0):0});
     }
   }else{
     const dt=new Date(dy.time[di]+'T12:00:00');
@@ -2452,7 +2461,7 @@ function w28HeroParts(d,di){
     sub=dt.toLocaleDateString(loc(),{day:'numeric',month:'numeric'});
     for(let i=0;i<h.time.length;i++){
       if(h.time[i].slice(0,10)!==dy.time[di])continue;
-      cols.push({lbl:h.time[i].slice(11,13)+':00',temp:h.temperature_2m[i],code:h.weathercode[i],tier:(h.rainTier||[])[i]||0,night:w28Night(d,h.time[i]),prob:h.precipitation_probability?(h.precipitation_probability[i]||0):0});
+      cols.push({lbl:fHr(h.time[i].slice(11,13)),temp:h.temperature_2m[i],code:h.weathercode[i],tier:(h.rainTier||[])[i]||0,night:w28Night(d,h.time[i]),prob:h.precipitation_probability?(h.precipitation_probability[i]||0):0});
     }
   }
   const hours=cols.map(x=>`<div class="w28-h${x.now?' now':''}"><span class="w28-ht">${w28T(x.temp)}°</span>${w28Wet(w28Icon(x.code,x.night,30),x.code,x.tier)}<span class="w28-hp">${x.prob>=20?x.prob+'%':''}</span><span class="w28-hl2">${x.lbl}</span></div>`).join('');
@@ -2472,7 +2481,7 @@ function renderCur(d,name,country){
   const first=!document.querySelector('#cur .w28-hero');
   const now=new Date();const nowIso=w28Iso(now);
   const _ut=new Date(d._ts||Date.now());
-  const updTime=_ut.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
+  const updTime=fClk(_ut);
   const updDate=_ut.toLocaleDateString(loc(),{weekday:'short',day:'2-digit',month:'2-digit'});
   const hp=w28HeroParts(d,w28Sel);
   const tabs=dy.time.map((date,i)=>{
@@ -2536,8 +2545,8 @@ function renderMinutecast(d){
     msg=W.light;
   }
   const maxP=Math.max(...slots.map(s=>s.prec),0.1);
-  const startLbl=new Date(slots[0].t).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
-  const endLbl=new Date(slots[slots.length-1].t).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
+  const startLbl=fClk(slots[0].t);
+  const endLbl=fClk(slots[slots.length-1].t);
   el.innerHTML=`
     <div class="mcast-hdr"><span class="mcast-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg></span><span class="mcast-title">${sk?'Zrážky · najbližšia hodina':'Precipitation · next hour'}</span></div>
     <div class="mcast-msg">${msg}</div>
@@ -2556,7 +2565,7 @@ function renderH(d){
   const mx=100; // absolute 0-100 % so a 4 % chance does not look like a downpour
   document.getElementById('hcnt').innerHTML=cols.map(hh=>{
     const bh=Math.max(2,(hh.prob/mx)*38);
-    return`<div class="hcol"><span class="htm">${hh.time.getHours().toString().padStart(2,'0')}h</span><span class="hic">${wico(hh.code,26,hh.tier)}</span><span class="htp">${fT(hh.temp).replace('°C','°').replace('°F','°')}</span><div class="hbg"><div class="hb" style="height:${bh}px"></div></div><span class="hpr">${hh.prob}%</span></div>`;
+    return`<div class="hcol"><span class="htm">${fHr(hh.time.getHours(),'h')}</span><span class="hic">${wico(hh.code,26,hh.tier)}</span><span class="htp">${fT(hh.temp).replace('°C','°').replace('°F','°')}</span><div class="hbg"><div class="hb" style="height:${bh}px"></div></div><span class="hpr">${hh.prob}%</span></div>`;
   }).join('');
   drawWeatherGraf(cols);
 }
@@ -2651,7 +2660,7 @@ function drawWeatherGraf(cols){
   ctx.textAlign='center';
   cols.forEach((hh,i)=>{
     if(hh.time.getHours()%4!==0)return;
-    ctx.fillText(hh.time.getHours().toString().padStart(2,'0')+'h',xPos(i),H-4);
+    ctx.fillText(fHr(hh.time.getHours(),'h'),xPos(i),H-4);
   });
 }
 
@@ -3091,7 +3100,7 @@ function openDayModal(date,dayIdx){
   const ws=Math.round(d.windspeed_10m_max[dayIdx]||0);
   const wdeg=(d.winddirection_10m_dominant?.[dayIdx])||0;
   const hourRows=hours.map(hh=>`<div class="hour-row">
-    <span class="hour-time">${hh.time.getHours().toString().padStart(2,'0')}:00</span>
+    <span class="hour-time">${fHr(hh.time.getHours())}</span>
     <span class="hour-ico">${wico(hh.code,undefined,hh.tier)}</span>
     <div class="hour-meta">
       <span class="hour-rain"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg> ${hh.prob}% · ${fP(hh.prec,hh.prob)}</span>
@@ -3172,7 +3181,7 @@ function shareForecast(){
     x.fillStyle=txt;x.font='600 56px Inter, sans-serif';x.textAlign='left';
     x.fillText(ln||'Weather28',PAD,118);
     x.fillStyle=txt2;x.font='34px Inter, sans-serif';x.textAlign='right';
-    x.fillText(`${dsA()[now.getDay()].toLowerCase()} ${now.getDate()}. ${now.getMonth()+1}. · ${p2(now.getHours())}:${p2(now.getMinutes())}`,W-PAD,118);
+    x.fillText(`${dsA()[now.getDay()].toLowerCase()} ${now.getDate()}. ${now.getMonth()+1}. · ${S.cf==='12'?fClk(now):p2(now.getHours())+':'+p2(now.getMinutes())}`,W-PAD,118);
     // aktuálne
     let y=170;
     x.fillStyle=card;rrct(x,PAD,y,CW,300,30);x.fill();x.strokeStyle=border;x.lineWidth=2;rrct(x,PAD,y,CW,300,30);x.stroke();
@@ -3193,7 +3202,7 @@ function shareForecast(){
     for(let k=0;k<8;k++){
       const i=i0+3*(k+1);if(!h.time||i>=h.time.length)break;
       const cx=PAD+colW*k+colW/2;
-      x.fillStyle=txt2;x.font='28px Inter, sans-serif';x.fillText(h.time[i].slice(11,16),cx,y+58);
+      x.fillStyle=txt2;x.font='28px Inter, sans-serif';x.fillText(fHr(h.time[i].slice(11,13)),cx,y+58);
       x.font='58px sans-serif';x.fillStyle=txt;x.fillText(WI[h.weathercode[i]]||'☀️',cx,y+135);
       x.fillStyle=txt;x.font='600 36px Inter, sans-serif';x.fillText(deg(h.temperature_2m[i]),cx,y+200);
     }
@@ -3308,7 +3317,7 @@ function showFrame(idx){
   radarLayer=L.tileLayer(url,{opacity,maxZoom:19,zIndex:5}).addTo(map);
   const t=new Date(frame.time*1000);
   const isFut=idx>=nowcastStart;
-  const ts=t.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
+  const ts=fClk(t);
   const ds=t.toLocaleDateString(loc(),{day:'2-digit',month:'2-digit'});
   const el=document.getElementById('rtm');
   if(el){el.textContent=`${ds} ${ts}${isFut?' ▶':''}`;el.style.color=isFut?'var(--green)':'var(--text2)';}
@@ -3353,7 +3362,7 @@ function openDayModal(date,dayIdx){
   const ws=Math.round(d.windspeed_10m_max[dayIdx]||0);
   const wdeg=(d.winddirection_10m_dominant?.[dayIdx])||0;
   const hourRows=hours.map(hh=>`<div class="hour-row">
-    <span class="hour-time">${hh.time.getHours().toString().padStart(2,'0')}:00</span>
+    <span class="hour-time">${fHr(hh.time.getHours())}</span>
     <span class="hour-ico">${wico(hh.code,undefined,hh.tier)}</span>
     <div class="hour-meta"><span class="hour-rain"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg> ${hh.prob}% · ${fP(hh.prec,hh.prob)}</span><span class="hour-wind">${warr(hh.wdeg)} ${fW(hh.wind)} ${wdir(hh.wdeg)}</span></div>
     <div style="text-align:right;"><div class="hour-temp" style="color:${tempColor(hh.temp)}">${fT(hh.temp)}</div>${hh.feel!=null?`<div class="hour-feel">${tx("pocit","feels")} ${fT(hh.feel)}</div>`:''}</div>
@@ -3403,7 +3412,7 @@ function w28BriefRender(d){
   const now=Date.now();let start=0;
   for(let i=0;i<h.time.length;i++){if(new Date(h.time[i]).getTime()>now-3600e3){start=i;break;}}
   let txt='',warn=false;
-  const hh=i=>new Date(h.time[i]).getHours()+':00';
+  const hh=i=>{const x=new Date(h.time[i]).getHours();return S.cf==='12'?fHr(x):x+':00';};
   const wet=i=>{const x=h.weathercode[i];return ((h.rainTier||[])[i]||0)>=2||RAIN(x)||SNOW(x);};
   const snowAt=i=>SNOW(h.weathercode[i]);
   const nowWet=RAIN(c.weathercode)||SNOW(c.weathercode)||(c.precipitation||0)>=0.1;
@@ -3706,7 +3715,8 @@ renderFavbar();
   if(!showWidgetRow()){ setTimeout(showWidgetRow,300); setTimeout(showWidgetRow,1000); }
 })();
 /* APK: widget, widget settings and notifications follow the app language */
-function w28SyncLang(){try{if(window.AndroidBridge&&typeof AndroidBridge.setLang==='function')AndroidBridge.setLang(S.lang||'sk');}catch(e){}}
+function w28SyncLang(){try{if(window.AndroidBridge&&typeof AndroidBridge.setLang==='function')AndroidBridge.setLang(S.lang||'sk');}catch(e){}
+  try{if(window.AndroidBridge&&typeof AndroidBridge.setClock12==='function')AndroidBridge.setClock12(S.cf==='12');}catch(e){}}
 /* APK: widget uses the same data source as the app */
 function w28SyncSource(){
   if(!(window.AndroidBridge&&typeof AndroidBridge.setSource==='function'))return;
