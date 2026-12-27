@@ -169,7 +169,7 @@ class WeatherWidget : AppWidgetProvider() {
 
             // Rain note under the days, only when the widget is tall enough
             val en = WidgetPrefs.isEn(context)
-            val note = if (WidgetPrefs.getShowText(context, appWidgetId)) data?.let { WeatherFetcher.rainNote(it.rain, en) } else null
+            val note = if (WidgetPrefs.getShowText(context, appWidgetId)) data?.let { WeatherFetcher.rainNote(it.rain, en, WidgetPrefs.is12h(context)) } else null
             val showRain = note != null && size.height >= 100f
             if (showRain) {
                 views.setViewVisibility(R.id.rain_img, android.view.View.VISIBLE)

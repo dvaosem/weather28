@@ -394,10 +394,10 @@ object WeatherFetcher {
 
     // ---------------- rain note ----------------
     /** Short Slovak note about rain for the next hours, or null when there is no data. */
-    fun rainNote(rain: List<RainSlot>, en: Boolean = false, now: Long = System.currentTimeMillis()): Pair<String, Boolean>? {
+    fun rainNote(rain: List<RainSlot>, en: Boolean = false, h12: Boolean = false, now: Long = System.currentTimeMillis()): Pair<String, Boolean>? {
         val slots = rain.filter { it.start + it.minutes * 60_000L > now }
         if (slots.isEmpty()) return null
-        val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        val fmt = WidgetPrefs.clockFormat(h12)
         fun hm(t: Long) = fmt.format(java.util.Date(t))
         val first = slots[0]
         if (first.wet && first.start <= now) {

@@ -208,6 +208,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setClock12(v: Boolean) {
+            if (com.dvaosem.weather28.widget.WidgetPrefs.saveClock12(this@MainActivity, v)) refreshAllWidgets()
+        }
+
+        @JavascriptInterface
         fun getAppBuild(): Int = UpdateManager.currentBuild(this@MainActivity)
 
         /** Checks GitHub Releases; answers via window.w28OnUpdate({current, latest, notes, manual, error}). */

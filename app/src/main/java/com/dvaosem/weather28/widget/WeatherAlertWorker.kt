@@ -312,15 +312,15 @@ class WeatherAlertWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, p
             val badge = when (level) { "red" -> "🔴"; "orange" -> "🟠"; else -> "🟡" }
             val title = "$badge ${info.optString("event")} · $city"
             val text = info.optString("headline") + "\n" +
-                    validity(onset, expires, now, WidgetPrefs.isEn(ctx)) + " · SHMÚ"
+                    validity(onset, expires, now, WidgetPrefs.isEn(ctx), WidgetPrefs.is12h(ctx)) + " · SHMÚ"
             notify(ctx, 1100 + (id.hashCode() and 0xff), title, text, "storm")
         }
     }
 
     /** "Valid 27 Dec 11:50 – 28 Dec 10:00"; the dates are left out only when it all happens today. */
-    private fun validity(from: Long, to: Long, now: Long, en: Boolean): String {
+    private fun validity(from: Long, to: Long, now: Long, en: Boolean, h12: Boolean): String {
         val loc = if (en) java.util.Locale.ENGLISH else java.util.Locale("sk")
-        val hm = java.text.SimpleDateFormat("HH:mm", loc)
+        val hm = WidgetPrefs.clockFormat(h12)
         val day = java.text.SimpleDateFormat(if (en) "d MMM" else "d.M.", loc)
         val today = day.format(java.util.Date(now))
         val d1 = day.format(java.util.Date(from))
