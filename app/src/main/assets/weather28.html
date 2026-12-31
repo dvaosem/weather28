@@ -441,12 +441,13 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 /* loading in the background: only the "updated" label pulses */
 .w28-ldg .w28-upd{animation:w28ldg 1s ease-in-out infinite alternate;}
 @keyframes w28ldg{from{opacity:1}to{opacity:.35}}
+#btn-refresh.w28-rf{animation:w28ldg .6s ease-in-out infinite alternate;pointer-events:none;}
 /* skeleton */
 .w28-skel{padding:14px;}
 .w28-sk{background:linear-gradient(90deg,var(--card2) 0%,var(--border) 50%,var(--card2) 100%);background-size:200% 100%;animation:w28sh 1.3s linear infinite;border-radius:10px;}
 @keyframes w28sh{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){
-  .w28-drift,.w28-sk,.w28-ldg .w28-upd{animation:none!important;}
+  .w28-drift,.w28-sk,.w28-ldg .w28-upd,#btn-refresh.w28-rf{animation:none!important;}
   .w28-enter .w28-hero,.w28-enter .w28-tabs,.w28-enter .w28-det,.w28-in-r,.w28-in-l{animation:none!important;}
   .w28-bar,.w28-xb,.w28-chev{transition:none!important;}
 }
@@ -720,7 +721,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
   <!-- FOOTER -->
   <div class="footer">
     <div class="footer-actions">
-      <div class="faction" id="btn-refresh" onclick="location.reload()">Obnoviť</div>
+      <div class="faction" id="btn-refresh" role="button" onclick="w28Refresh()">Obnoviť</div>
       <div class="faction" id="btn-share" onclick="w28ShareLink()">Zdieľať</div>
     </div>
     <div class="footer-credit"><a href="https://github.com/dvaosem/weather28/releases/latest/download/weather28.apk" id="apk-dl">Stiahnuť APK (Android)</a></div>
@@ -2168,7 +2169,22 @@ function renderStation(d){
   </div>`;w28Set(el,html);
   el.classList.remove('hidden');
 }
-let w28Ld=0,w28Shown='';
+let w28Ld=0,w28Shown='',w28Force=false,w28Rf=false;
+function w28SkiOld(){try{const c=JSON.parse(localStorage.getItem('w28ski'));if(c){c.t=0;localStorage.setItem('w28ski',JSON.stringify(c));}}catch(e){}} // refetch, but keep the list on screen meanwhile
+/* Refresh button: fetch everything again without reloading the page */
+async function w28Refresh(){
+  if(w28Rf)return;w28Rf=true;
+  const b=document.getElementById('btn-refresh'),t0=ld&&ld._ts;b.classList.add('w28-rf');
+  try{
+    w28Force=true;
+    const ski=Promise.all([skiSnowLoad(),window.skiOpsLoad?skiOpsLoad().catch(()=>null):null]).then(([a,o])=>{
+      if(a)skiSnow=a;if(o)skiOps=o;w28SkiOld();return renderSki();}).catch(()=>{});
+    await loadW(clat,clon,ln||'Viničné',lc||'SK');
+    await Promise.race([ski,new Promise(r=>setTimeout(r,4000))]);
+  }catch(e){console.warn('refresh',e);}
+  w28Force=false;w28Rf=false;b.classList.remove('w28-rf');
+  if(!ld||ld._ts===t0){b.textContent=tx('Nepodarilo sa','Failed');setTimeout(()=>{b.textContent=t('refresh');},2500);}
+}
 async function loadW(lat,lon,name,country){
   const c=document.getElementById('cur'),k=++w28Ld;if(c)c.classList.add('w28-ldg');
   try{return await loadW0(lat,lon,name,country);}finally{if(c&&k===w28Ld)c.classList.remove('w28-ldg');}
@@ -2188,7 +2204,8 @@ async function loadW0(lat,lon,name,country){
   if(w28Shown===key&&ld&&document.querySelector('#cur .w28-hero')){
     // same place already on screen: keep it as it is until the new data is ready
     fromCache=true;
-    if(ld._src===primary&&Date.now()-(ld._ts||0)<3*60*1000){
+    const force=w28Force;w28Force=false;
+    if(!force&&ld._src===primary&&Date.now()-(ld._ts||0)<3*60*1000){
       const x=ld;pendingLat=lat;pendingLon=lon;await w28Station(x,lat,lon,name);
       if(myTok===loadTok&&ld===x){renderCur(x,name,country);renderStation(x);}
       return;
@@ -2896,14 +2913,14 @@ function skiPaint(list,arr){
     return{r,snow,s,n3,model,real:hasReal?real:null};
   }).filter(Boolean).sort((a,b)=>a.s[2]-b.s[2]);
   if(!rows.length){skiMsg(sk?'Dáta sa nepodarilo načítať.':'Could not load data.');return false;}
-  el.innerHTML=rows.map(({r,snow,s,n3,model,real})=>{
+  w28Set(el,rows.map(({r,snow,s,n3,model,real})=>{
     const ops=window.skiOpsText&&skiOps?skiOpsText(r.id,skiOps,S.lang):null;
     const cnt=[r.sl?r.sl+(sk?' zjazdoviek':' slopes'):'',r.li?r.li+(sk?' vlekov/lanoviek':' lifts'):''].filter(Boolean).join(' · ');
     const cams=(SKI_CAMS[r.id]||[]).map(c=>[c[0],skiCamUrl(c[1])]);if(!cams.length&&r.cam)cams.push([sk?'Webkamera':'Webcam',r.cam]);
     const mdl=real?(sk?'Modelový sneh (Open-Meteo): ':'Modelled snow (Open-Meteo): ')+model+' cm':null;
     const det=[ops,cnt,mdl,'<a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a>'+(cams.length?'<br>'+SKI_CAM_SVG+' '+cams.map(c=>'<a href="'+c[1]+'" target="_blank" rel="noopener">'+c[0]+'</a>').join(' · '):'')].filter(Boolean).join('<br>');
     return `<div class="ski-it${skiX[r.id]?' ski-x':''}" id="ski-it-${r.id}"><div class="ski-row" onclick="skiTog('${r.id}')"><div><div class="ski-nm">${r.n}${cams.length?` <a class="ski-cam" href="${cams[0][1]}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="${sk?'Živá kamera':'Live camera'}: ${cams[0][0]}" title="${cams[0][0]}">${SKI_CAM_SVG}</a>`:''}</div><div class="ski-sub">${r.el} m${n3>0?' · +'+n3+' cm / 3 '+(sk?'dni':'days'):''}</div>${ops?`<div class="ski-sub">${ops.replace(/ · (stav|as of) .*$/,'')}</div>`:''}</div><div class="ski-v"><b>${real?real.text.replace(/\s*-\s*/,'–'):'~'+snow+' cm'}</b><span class="ski-bd ski-${s[1]}">${s[0]}</span></div></div><div class="ski-det">${det}</div></div>`;
-  }).join('')+`<div class="ski-ft"><span>${rows.some(x=>x.real)?(sk?'Sneh: HolidayInfo.sk (hlásia strediská)'+(rows.some(x=>!x.real)?' · ~ = model':''):'Snow: HolidayInfo.sk (reported by resorts)'+(rows.some(x=>!x.real)?' · ~ = model':'')):(sk?'Modelový sneh (Open-Meteo)':'Modelled snow (Open-Meteo)')}</span><a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a></div>`;
+  }).join('')+`<div class="ski-ft"><span>${rows.some(x=>x.real)?(sk?'Sneh: HolidayInfo.sk (hlásia strediská)'+(rows.some(x=>!x.real)?' · ~ = model':''):'Snow: HolidayInfo.sk (reported by resorts)'+(rows.some(x=>!x.real)?' · ~ = model':'')):(sk?'Modelový sneh (Open-Meteo)':'Modelled snow (Open-Meteo)')}</span><a href="https://dvaosem.com/ski28/">Ski28 &rsaquo;</a></div>`);
 }
 // Live stream (feratel, YouTube): web plays inside the card after a tap, APK opens YouTube (file:// has no referrer, the embed would fail)
 const SKI_LIVE='6V39eDpTyas';let skiLiveOn=false;
@@ -2935,7 +2952,7 @@ async function renderSki(){
   skiBusy=true;
   try{
     const u='https://api.open-meteo.com/v1/forecast?latitude='+list.map(r=>r.lat).join()+'&longitude='+list.map(r=>r.lon).join()+'&elevation='+list.map(r=>r.el).join()+'&current=temperature_2m&hourly=snow_depth&daily=snowfall_sum&timezone=Europe%2FBratislava&forecast_days=4';
-    const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);let d=await r.json();if(!Array.isArray(d))d=[d];
+    const r=await fetch(u,window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(10000)}:{});if(!r.ok)throw new Error('http '+r.status);let d=await r.json();if(!Array.isArray(d))d=[d];
     if(skiPaint(list,d)!==false){try{localStorage.setItem('w28ski',JSON.stringify({t:Date.now(),k:key,d}));}catch(e){}}
   }catch(e){if(!(c&&c.k===key))skiMsg(sk?'Dáta sa nepodarilo načítať.':'Could not load data.');}
   skiBusy=false;
@@ -3540,7 +3557,7 @@ document.addEventListener('visibilitychange',()=>{
   document.addEventListener('touchend',()=>{
     if(!on)return;on=false;
     const b=bar_();b.style.opacity=0;b.style.transform='translate(-50%,-44px)';
-    if(dy>110){try{localStorage.removeItem('w28ski');}catch(e){}loadW(clat,clon,ln||'Viničné',lc||'SK');try{renderSki();}catch(e){}}
+    if(dy>110){w28SkiOld();w28Force=true;loadW(clat,clon,ln||'Viničné',lc||'SK');try{renderSki();}catch(e){}}
   },{passive:true});
 })();
 (function(){
