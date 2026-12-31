@@ -277,6 +277,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webview)
+        // no white/brown flash before the page paints: start with the colour of the auto theme
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val bg = if (night) 0xFF000000.toInt() else 0xFFF4F1EA.toInt()
+        window.decorView.setBackgroundColor(bg)
+        (webView.parent as? android.view.View)?.setBackgroundColor(bg)
+        webView.setBackgroundColor(bg)
         // Keep content below the status bar and above the nav bar instead of drawing under them
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
