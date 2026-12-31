@@ -438,12 +438,15 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 .w28-enter .w28-hero{animation:w28up .45s cubic-bezier(.2,.8,.2,1) both;}
 .w28-enter .w28-tabs{animation:w28up .45s .08s cubic-bezier(.2,.8,.2,1) both;}
 .w28-enter .w28-det{animation:w28up .45s .16s cubic-bezier(.2,.8,.2,1) both;}
+/* loading in the background: only the "updated" label pulses */
+.w28-ldg .w28-upd{animation:w28ldg 1s ease-in-out infinite alternate;}
+@keyframes w28ldg{from{opacity:1}to{opacity:.35}}
 /* skeleton */
 .w28-skel{padding:14px;}
 .w28-sk{background:linear-gradient(90deg,var(--card2) 0%,var(--border) 50%,var(--card2) 100%);background-size:200% 100%;animation:w28sh 1.3s linear infinite;border-radius:10px;}
 @keyframes w28sh{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){
-  .w28-drift,.w28-sk{animation:none!important;}
+  .w28-drift,.w28-sk,.w28-ldg .w28-upd{animation:none!important;}
   .w28-enter .w28-hero,.w28-enter .w28-tabs,.w28-enter .w28-det,.w28-in-r,.w28-in-l{animation:none!important;}
   .w28-bar,.w28-xb,.w28-chev{transition:none!important;}
 }
@@ -2151,7 +2154,7 @@ function renderStation(d){
   const dn=s.winddir!=null?(sk?dirs:dirsE)[Math.round(s.winddir/22.5)%16]:'';
   const cell=(l,v,m)=>`<div onclick="w28HistOpen('${m}')" role="button" style="background:var(--card2);border-radius:12px;padding:10px 12px;min-width:0;cursor:pointer"><div style="font-size:.68rem;color:var(--text2);margin-bottom:3px">${l}</div><div style="font-size:1rem;font-weight:600">${v}</div></div>`;
   const n=(v,u,dg)=>v==null?'–':(+v).toFixed(dg==null?0:dg)+u;
-  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px"><div style="min-width:0"><div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text2);line-height:1.25;display:flex;align-items:center;gap:6px" title="${stt}"><span title="${stt}">${w28StIco(16,stc)}</span> ${sk?'Stanica Viničné':'Viničné station'}</div><div style="font-size:.72rem;color:var(--text2);margin-top:2px;white-space:nowrap">${s.ageMin<=1?(sk?'práve teraz':'just now'):(sk?'pred ':'')+s.ageMin+' min'+(sk?'':' ago')}</div></div></div>
+  const html=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px"><div style="min-width:0"><div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text2);line-height:1.25;display:flex;align-items:center;gap:6px" title="${stt}"><span title="${stt}">${w28StIco(16,stc)}</span> ${sk?'Stanica Viničné':'Viničné station'}</div><div style="font-size:.72rem;color:var(--text2);margin-top:2px;white-space:nowrap">${s.ageMin<=1?(sk?'práve teraz':'just now'):(sk?'pred ':'')+s.ageMin+' min'+(sk?'':' ago')}</div></div></div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
     ${cell(sk?'Teplota':'Temp',w28T(s.temp)+'°','temp')}
     ${cell(sk?'Vlhkosť':'Humidity',n(s.humidity,' %'),'hum')}
@@ -2162,10 +2165,15 @@ function renderStation(d){
     ${cell(sk?'Zrážky dnes':'Rain today',n(s.precipTotal,' mm',1),'rain')}
     ${cell(sk?'Intenzita':'Rain rate',n(s.precipRate,' mm/h',1),'rain')}
     <button onclick="w28HistOpen()" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;min-width:0;cursor:pointer;color:var(--text);font-family:'Inter',sans-serif;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;text-align:left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--orange)"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/></svg><span style="font-size:1rem;font-weight:600">${sk?'História':'History'}</span></button>
-  </div>`;
+  </div>`;w28Set(el,html);
   el.classList.remove('hidden');
 }
+let w28Ld=0,w28Shown='';
 async function loadW(lat,lon,name,country){
+  const c=document.getElementById('cur'),k=++w28Ld;if(c)c.classList.add('w28-ldg');
+  try{return await loadW0(lat,lon,name,country);}finally{if(c&&k===w28Ld)c.classList.remove('w28-ldg');}
+}
+async function loadW0(lat,lon,name,country){
   if(Math.abs(clat-lat)>0.001||Math.abs(clon-lon)>0.001){w28Sel=0;}
   clat=lat;clon=lon;ln=name;lc=country;
   pushAlertLoc();
@@ -2176,21 +2184,34 @@ async function loadW(lat,lon,name,country){
 
   // 1) cache: ak máme dáta pre toto miesto a zdroj, ukáž ich hneď a obnov na pozadí
   let fromCache=false;
-  try{
+  const key=[(+lat).toFixed(2),(+lon).toFixed(2),name,primary].join('|');
+  if(w28Shown===key&&ld&&document.querySelector('#cur .w28-hero')){
+    // same place already on screen: keep it as it is until the new data is ready
+    fromCache=true;
+    if(ld._src===primary&&Date.now()-(ld._ts||0)<3*60*1000){
+      const x=ld;pendingLat=lat;pendingLon=lon;await w28Station(x,lat,lon,name);
+      if(myTok===loadTok&&ld===x){renderCur(x,name,country);renderStation(x);}
+      return;
+    }
+  }else try{
     const c=JSON.parse(localStorage.getItem('w28cache')||'null');
     if(c&&c.data&&c.src===primary&&Math.abs(c.lat-lat)<0.01&&Math.abs(c.lon-lon)<0.01&&Date.now()-c.ts<6*3600*1000){
       c.data._ts=c.ts;
       fixPrecipProb(c.data);
-      if(c.data._stOrig){Object.assign(c.data.current,c.data._stOrig);}
-      delete c.data._station;delete c.data._stOrig;
+      c.data._src=c.src;
+      const st0=c.data._station; // last station values stay on screen until fresh ones arrive (no card popping in and out)
       ld=c.data;
-      renderAll(c.data,name,country);
-      w28Station(c.data,lat,lon,name).then(()=>{if(myTok===loadTok&&c.data._station){ld=c.data;renderCur(c.data,name,country);renderStation(c.data);}});
+      renderAll(c.data,name,country);w28Shown=key;
+      w28Station(c.data,lat,lon,name).then(()=>{
+        if(st0&&c.data._station===st0){if(c.data._stOrig)Object.assign(c.data.current,c.data._stOrig);delete c.data._station;delete c.data._stOrig;}
+        if(myTok===loadTok&&ld===c.data&&(st0||c.data._station)){renderCur(c.data,name,country);renderStation(c.data);}
+      });
       fromCache=true;
       if(Date.now()-c.ts<3*60*1000){pendingLat=lat;pendingLon=lon;return;} // čerstvé (<3 min) – netreba sťahovať
     }
   }catch(e){}
   if(!fromCache){
+    w28Shown='';
     document.getElementById('cur').innerHTML=w28Skel();
     document.getElementById('fccnt').innerHTML='<div class="ld"><div class="sp"></div></div>';
   }
@@ -2241,8 +2262,9 @@ async function loadW(lat,lon,name,country){
   fixPrecipProb(d);
   await w28Station(d,lat,lon,name);
   if(myTok!==loadTok) return;
+  d._src=usedSrc;
   ld=d;
-  renderAll(d,name,country);
+  renderAll(d,name,country);w28Shown=key;
   pendingLat=lat;pendingLon=lon;
   if(radarOpen){if(!radarInited){radarInited=true;initMap(lat,lon);}else{map.setView([lat,lon],7);loadRadar();}}
 
@@ -2281,6 +2303,51 @@ function tempColor(t){
 /* ===== W28 UI v2 ===== */
 const W28_RM=(()=>{try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}})();
 let w28Sel=0,w28MoreOpen=false,w28Uid=0;
+
+/* Soft refresh: patch only what changed instead of rebuilding a card (no flash; scroll, open rows and the sky animation keep going) */
+function w28Soft(){return !W28_RM&&!document.hidden&&!!Element.prototype.animate;}
+function w28Fade(el){if(w28Soft()&&el.isConnected)el.animate([{opacity:.1,offset:0}],{duration:650,easing:'ease-out'});}
+function w28Nrm(n){return n.outerHTML.replace(/w28m\d+/g,'');}
+function w28Count(node,to){ // big temperature: count to the new value
+  const a=parseInt(node.data,10),b=parseInt(to,10);
+  if(!w28Soft()||isNaN(a)||isNaN(b)||a===b){node.data=to;return;}
+  const t0=performance.now(),tk=node._tk=(node._tk||0)+1;
+  const step=t=>{if(node._tk!==tk)return;const p=Math.min(1,Math.max(0,(t-t0)/800)),e=1-Math.pow(1-p,3);node.data=p<1?String(Math.round(a+(b-a)*e)):to;if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);setTimeout(()=>{if(node._tk===tk){node._tk++;node.data=to;}},1200);
+}
+function w28Morph(a,b){
+  if(w28Nrm(a)===w28Nrm(b))return;
+  const ca=(a.getAttribute('class')||'').split(/\s+/),cb=(b.getAttribute('class')||'').split(/\s+/);
+  if(a.tagName!==b.tagName||ca[0]!==cb[0]||a.tagName.toLowerCase()==='svg'){a.replaceWith(b);w28Fade(b);return;}
+  const scene=ca[0]==='w28-scene';
+  ['open','w28-enter'].forEach(k=>{if(ca.includes(k)&&!cb.includes(k))b.classList.add(k);});
+  [...b.attributes].forEach(x=>{if(x.name!=='aria-expanded'&&a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value);});
+  [...a.attributes].forEach(x=>{if(!b.hasAttribute(x.name))a.removeAttribute(x.name);});
+  if(scene){ // cross-fade the sky
+    const old=[...a.childNodes];[...b.childNodes].forEach(n=>a.appendChild(n));
+    if(!w28Soft()){old.forEach(n=>n.remove());return;}
+    [...a.children].forEach(n=>{if(!old.includes(n))n.animate([{opacity:0,offset:0}],{duration:900,easing:'ease'});});
+    old.forEach(n=>{if(n.animate)n.animate([{opacity:0,offset:1}],{duration:900,easing:'ease',fill:'forwards'});setTimeout(()=>n.remove(),900);});
+    return;
+  }
+  w28Kids(a,b);
+}
+function w28Kids(a,b){
+  const x=[...a.childNodes],y=[...b.childNodes];let ch=false;
+  for(let i=0;i<Math.max(x.length,y.length);i++){
+    const p=x[i],q=y[i];
+    if(!p){a.appendChild(q);if(q.nodeType===1)w28Fade(q);}
+    else if(!q)p.remove();
+    else if(p.nodeType!==q.nodeType){p.replaceWith(q);ch=true;}
+    else if(p.nodeType===1)w28Morph(p,q);
+    else if(p.data!==q.data){if(a.classList.contains('w28-temp'))w28Count(p,q.data);else{p.data=q.data;ch=true;}}
+  }
+  if(ch)w28Fade(a);
+}
+function w28Set(el,html){
+  if(!el.firstElementChild){el.innerHTML=html;return;}
+  const t=document.createElement('div');t.innerHTML=html;w28Kids(el,t);
+}
 
 function w28Iso(dt){const p=n=>String(n).padStart(2,'0');return dt.getFullYear()+'-'+p(dt.getMonth()+1)+'-'+p(dt.getDate())+'T'+p(dt.getHours())+':'+p(dt.getMinutes());}
 function w28Night(d,iso){
@@ -2499,7 +2566,7 @@ function renderCur(d,name,country){
   }).join('');
   const el=document.getElementById('cur');
   // keep banners (stale / fallback notes) that loadW inserted before first render
-  el.innerHTML=`<div class="${first&&!W28_RM?'w28-enter':''}">
+  const html=`<div class="w28-cw${first&&!W28_RM?' w28-enter':''}">
   <div class="w28-hero">
     <div class="w28-meta"><span>${name} · ${country}${d._station&&!d._station.stale?' · '+w28StIco(11)+' '+(sk?'stanica':'station'):''}</span><span class="w28-upd" data-ts="${d._ts||Date.now()}" title="${updDate} ${updTime}">↻ ${w28Ago(d._ts||Date.now())}</span></div>
     ${hp.now}
@@ -2508,6 +2575,8 @@ function renderCur(d,name,country){
   </div>
   <div class="w28-tabs" role="tablist">${tabs}</div>
   <div class="w28-det" id="w28-det">${w28Details(d,w28Sel)}</div></div>`;
+  if(first)el.innerHTML=html;
+  else{[...el.children].forEach(n=>{if(!n.classList.contains('w28-cw'))n.remove();});w28Set(el,html);}
   try{w28BriefRender(d);}catch(e){}
 }
 
@@ -2571,10 +2640,10 @@ function renderH(d){
   const h=d.hourly;const now=new Date();const cols=[];
   for(let i=0;i<h.time.length&&cols.length<24;i++){const t=new Date(h.time[i]);if(t>=now)cols.push({time:t,temp:h.temperature_2m[i],tier:(h.rainTier||[])[i],prob:h.precipitation_probability[i]||0,code:h.weathercode[i]});}
   const mx=100; // absolute 0-100 % so a 4 % chance does not look like a downpour
-  document.getElementById('hcnt').innerHTML=cols.map(hh=>{
+  w28Set(document.getElementById('hcnt'),cols.map(hh=>{
     const bh=Math.max(2,(hh.prob/mx)*38);
     return`<div class="hcol"><span class="htm">${fHr(hh.time.getHours(),'h')}</span><span class="hic">${wico(hh.code,26,hh.tier)}</span><span class="htp">${fT(hh.temp).replace('°C','°').replace('°F','°')}</span><div class="hbg"><div class="hb" style="height:${bh}px"></div></div><span class="hpr">${hh.prob}%</span></div>`;
-  }).join('');
+  }).join(''));
   drawWeatherGraf(cols);
 }
 
@@ -2674,7 +2743,7 @@ function drawWeatherGraf(cols){
 
 function renderF(d){
   const sk=S.lang==='sk';
-  document.getElementById('fccnt').innerHTML=d.daily.time.map((date,i)=>{
+  w28Set(document.getElementById('fccnt'),d.daily.time.map((date,i)=>{
     const dt=new Date(date+'T12:00:00');
     const dn=i===0?(sk?'Dnes':'Today'):i===1?(sk?'Zajtra':'Tomorrow'):dsA()[dt.getDay()];
     const prob=(d.daily.precipitation_probability_max&&d.daily.precipitation_probability_max[i])||0;
@@ -2688,13 +2757,13 @@ function renderF(d){
       <div class="fmeta"><div class="fra"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg> ${prob}% · ${fP(prec,prob)}</div><div class="fwi">${warr(wdeg)} ${fW(ws)} ${wdir(wdeg)}</div></div>
       <div class="fts"><span class="fmx">${fT(d.daily.temperature_2m_max[i])}</span><span class="fmn">${fT(d.daily.temperature_2m_min[i])}</span>${fm!==null?`<span class="ffl">${sk?'pocit':'feels'} ${fT(fm)}</span>`:''}</div>
     </div>`;
-  }).join('');
+  }).join(''));
 }
 
 function renderFcChart(d){
   const dy=d.daily;const sk=S.lang==='sk';
   const mx=Math.max(...dy.precipitation_sum.map(v=>v||0),0.5);
-  document.getElementById('fcchart-cnt').innerHTML=dy.time.map((date,i)=>{
+  w28Set(document.getElementById('fcchart-cnt'),dy.time.map((date,i)=>{
     const dt=new Date(date+'T12:00:00');
     const dn=i===0?(sk?'Dnes':'Today'):i===1?(sk?'Zajtra':'Tmrw'):dsA()[dt.getDay()];
     const prec=dy.precipitation_sum[i]||0;
@@ -2709,7 +2778,7 @@ function renderFcChart(d){
       <div class="dcbg"><div class="dcb" style="height:${bh}px"></div></div>
       <span class="dcpr">${prob}%</span>
     </div>`;
-  }).join('');
+  }).join(''));
   drawDailyGraf(d);
 }
 
@@ -3044,7 +3113,7 @@ function renderAI(d,name){
     rainDesc(1)
   ];
 
-  aiBody.innerHTML=`
+  w28Set(aiBody,`
     <div style="margin-bottom:10px;">
       <div style="font-size:0.52rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--green);margin-bottom:4px;">${en?'Today':'Dnes'}</div>
       <div style="font-size:0.82rem;line-height:1.6;color:var(--text);">${todayParts.join(' · ')}</div>
@@ -3052,7 +3121,7 @@ function renderAI(d,name){
     <div style="border-top:1px solid var(--border);padding-top:10px;">
       <div style="font-size:0.52rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--purple);margin-bottom:4px;">${en?'Tomorrow':'Zajtra'}</div>
       <div style="font-size:0.82rem;line-height:1.6;color:var(--text);">${tmrParts.join(' · ')}</div>
-    </div>`;
+    </div>`);
 }
 
 
@@ -3447,7 +3516,7 @@ function w28BriefRender(d){
     else txt=(sk?'Dnes bez zrážok · ':'No rain today · ')+mm;
   }
   el.className='w28-brief'+(warn?' w':'');
-  el.innerHTML='<i></i><span>'+txt+'</span>';
+  w28Set(el,'<i></i><span>'+txt+'</span>');
 }
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&typeof ld!=='undefined'&&ld&&Date.now()-(ld._ts||0)>10*60*1000&&typeof loadW==='function')loadW(clat,clon,ln||'Viničné',lc||'SK');
