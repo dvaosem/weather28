@@ -7,8 +7,6 @@ start(){ adb shell am start -W -n $A >/dev/null; sleep "${1:-10}"; }
 alive(){ adb get-state >/dev/null 2>&1 || { echo "::error::Android API $api: the emulator itself died, no result"; exit 99; }; }
 adb root; sleep 3; adb wait-for-device; adb logcat -c
 D=/data/data/$P/shared_prefs
-# the emulator's software GPU crashes on newer WebViews; real phones are not affected
-adb shell "echo 'webview --disable-gpu --disable-gpu-compositing' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line"
 
 adb install -g out/old.apk; start
 adb shell am force-stop $P
@@ -47,6 +45,7 @@ adb shell am broadcast -n $W.MorningAlarmReceiver >/dev/null
 for i in $(seq 12); do sleep 4; n=$(adb shell dumpsys notification --noredact | grep "NotificationRecord.*$P" | has "id=1001"); [ "$n" = 1 ] && break; done
 ok "morning notification" "$n"
 adb logcat -d > log.txt; ok "no crash" "$([ "$(grep -A3 'FATAL EXCEPTION' log.txt | has $P)" = 0 ] && echo 1)"
+grep -E 'Fatal signal|Abort message|has died|Process .*exited|am_crash|RenderProcessGone|chromium.*(FATAL|ERROR)|: #0[0-5] pc' log.txt | head -40
 grep -A12 'FATAL EXCEPTION' log.txt | head -40; grep -i "UpdateManager" log.txt | head
 
 out=$(adb install -r out/fake.apk 2>&1); echo "$out"
