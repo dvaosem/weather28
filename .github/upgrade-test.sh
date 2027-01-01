@@ -17,8 +17,8 @@ cat > a.xml <<X
 X
 adb push a.xml $D/weather28_alerts.xml; adb shell "chown $u:$u $D/weather28_alerts.xml; restorecon $D/weather28_alerts.xml"
 start 5
-adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver >/dev/null; 
-for i in $(seq 10); do sleep 2; n=$(adb shell dumpsys alarm | has MorningAlarmReceiver); [ "$n" = 1 ] && break; done
+# the system may end the app right now (Play services update), so ask again until the alarm is there
+for i in $(seq 10); do adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver --include-stopped-packages >/dev/null; sleep 3; n=$(adb shell dumpsys alarm | has MorningAlarmReceiver); [ "$n" = 1 ] && break; done
 ok "old: alarms set" "$n"
 alive
 adb shell am force-stop $P; sleep 1
