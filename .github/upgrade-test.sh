@@ -49,8 +49,11 @@ fi
 ok "app runs" "$([ -n "$(adb shell pidof $P)" ] && echo 1)"
 adb shell am broadcast -a $P.WIDGET_UPDATE -n $W.WeatherWidget >/dev/null
 adb shell am broadcast -n $W.MorningAlarmReceiver >/dev/null
-for i in $(seq 12); do sleep 4; n=$(adb shell dumpsys notification --noredact | grep "NotificationRecord.*$P" | has "id=1001"); [ "$n" = 1 ] && break; done
+# a failed download is retried by the app after 30 s, so wait long enough for two tries
+for i in $(seq 30); do sleep 4; n=$(adb shell dumpsys notification --noredact | grep "NotificationRecord.*$P" | has "id=1001"); [ "$n" = 1 ] && break; done
 ok "morning notification" "$n"
+adb logcat -d | grep -E "WeatherAlert|WM-Worker" | head -20
+[ "$n" = 1 ] || adb shell dumpsys jobscheduler $P | grep -E "JOB #|Required|Unsatisfied|Satisfied|Ready|Enqueue|run time" | head -40
 adb logcat -d > log.txt; ok "no crash" "$([ "$(grep -A3 'FATAL EXCEPTION' log.txt | has $P)" = 0 ] && echo 1)"
 grep -E 'Killing [0-9]+:'$P'|Fatal signal|Abort message|has died|Process .*exited|am_crash|RenderProcessGone|chromium.*(FATAL|ERROR)|: #0[0-5] pc' log.txt | head -40
 grep -A12 'FATAL EXCEPTION' log.txt | head -40; grep -i "UpdateManager" log.txt | head
