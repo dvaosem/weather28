@@ -4,6 +4,7 @@ api=$1; P=com.dvaosem.weather28; A=$P/.ui.MainActivity; W=$P/.widget; fails=0; s
 ok(){ if [ "$2" = 1 ]; then r=ok; else r=FAIL; fails=$((fails+1)); fi; echo "$r  $1"; sum="$sum$r $1; "; }
 has(){ grep -q "$1" && echo 1 || echo 0; }
 start(){ adb shell am start -W -n $A >/dev/null; sleep "${1:-10}"; }
+alive(){ adb get-state >/dev/null 2>&1 || { echo "::error::Android API $api: the emulator itself died, no result"; exit 99; }; }
 adb root; sleep 3; adb wait-for-device; adb logcat -c
 D=/data/data/$P/shared_prefs
 
@@ -18,6 +19,7 @@ adb push a.xml $D/weather28_alerts.xml; adb shell "chown $u:$u $D/weather28_aler
 start 5
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver >/dev/null; sleep 4
 ok "old: alarms set" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
+alive
 first=$(adb shell dumpsys package $P | grep -m1 firstInstallTime)
 
 out=$(adb install -r out/new.apk 2>&1); echo "$out"
@@ -30,6 +32,7 @@ ok "location permission kept" "$(adb shell dumpsys package $P | has 'ACCESS_FINE
 ok "alarms kept" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
 ok "widget provider" "$(adb shell dumpsys appwidget | has WeatherWidget)"
 
+alive
 adb logcat -c; adb emu geo fix 17.27 48.21; start 15
 ok "app runs" "$([ -n "$(adb shell pidof $P)" ] && echo 1)"
 adb shell am broadcast -a $P.WIDGET_UPDATE -n $W.WeatherWidget >/dev/null
