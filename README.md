@@ -42,8 +42,8 @@ The interface is in Slovak or English (Settings → Language).
 2. Open it on your phone and allow installing apps from your browser / file manager when asked.
 3. Later updates: **Nastavenia → Aktualizácia → Aktualizovať** inside the app.
 
-Requires Android 8.0 (API 26) or newer. Releases are **debug-signed** builds from GitHub Actions –
-see [Security](#security).
+Requires Android 8.0 (API 26) or newer. Releases are built by GitHub Actions and signed with
+a private key – see [Security](#security).
 
 ## Build it yourself
 
@@ -54,8 +54,8 @@ it as release `build-<run number>`.
 Locally (JDK 17):
 
 ```bash
-./gradlew assembleDebug
-# → app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease
+# → app/build/outputs/apk/release/app-release.apk (signed with the public local key)
 ```
 
 ## How it's built
@@ -86,10 +86,12 @@ settings stay on the device (localStorage / SharedPreferences).
 
 ## Security
 
-- Release APKs are signed with a **debug key that is committed in this repo**
-  (`app/debug.keystore`). That keeps updates working across CI builds, but it also means anyone
-  could sign an APK with the same key. Only install Weather28 from this repository's releases
-  or from inside the app.
+- Releases from 1.0.118 on are signed with a private key that is not in this repo. Certificate SHA-256:
+  `076db3d12838cf973f6677e74497d1883f792d9dde516bfb0b4f243091e791b6`
+- Older releases used the public key `app/debug.keystore`. A signing lineage lets them update to the
+  private key. Android 9 and newer then refuse updates signed with the old key. Android 8 does not
+  support this and still accepts the old key, so there install Weather28 only from this repository.
+- `app/debug.keystore` is now only for local builds.
 - The CARTO key in the HTML is a public client-side basemap key.
 - Found a problem? Open an issue or write to the address on [dvaosem.com](https://dvaosem.com).
 

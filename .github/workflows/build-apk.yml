@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'licenses/**'
       - 'LICENSE'
+  # Started by hand on another branch it publishes a pre-release, which the in-app updater does not offer.
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -25,27 +27,49 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
+      - name: Build release APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk weather28.apk
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      # The first builds had a public key. The lineage lets them update to the private one, but not the other way round.
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then echo "::error::The secret SIGNING_KEY is missing"; exit 1; fi
+          umask 077
+          export KEY_PASS="${SIGNING_KEY%%:*}"
+          echo "::add-mask::$KEY_PASS"
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
+          printf %s "${SIGNING_KEY#*:}" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.jks"
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/apksigner" sign --lineage app/signing.lineage --rotation-min-sdk-version 28 \
+            --ks app/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android \
+            --next-signer --ks "$RUNNER_TEMP/release.jks" --ks-key-alias weather28 --ks-pass env:KEY_PASS --key-pass env:KEY_PASS \
+            weather28.apk
+          # Android 9+ must see the private key, Android 8 (no lineage there) the old one; never a debuggable build
+          "$tools/apksigner" verify --min-sdk-version 28 --print-certs weather28.apk | tee new.txt
+          grep -q 076db3d12838cf973f6677e74497d1883f792d9dde516bfb0b4f243091e791b6 new.txt
+          "$tools/apksigner" verify --min-sdk-version 26 --max-sdk-version 27 --print-certs weather28.apk | tee old.txt
+          grep -q 5cd0c070fbd8a147100ae01fb3305933bb749ae098236c21c8059e98f82a8807 old.txt
+          if "$tools/aapt2" dump badging weather28.apk | grep -q application-debuggable; then echo "::error::debuggable APK"; exit 1; fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: weather28-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: weather28-apk
+          path: weather28.apk
           if-no-files-found: error
 
       # Every build becomes a release "build-N"; the app checks the latest one for updates.
+      # The title has to match versionName, stores compare the two.
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES: ${{ github.event.head_commit.message }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk weather28.apk
-          gh release create "build-${GITHUB_RUN_NUMBER}" weather28.apk \
-            --title "Weather28 build ${GITHUB_RUN_NUMBER}" \
-            --notes "${NOTES:-Manual build}" \
-            --latest
+          if [ "$GITHUB_REF_NAME" = main ]; then kind=--latest; else kind=--prerelease; fi
+          gh release create "build-${GITHUB_RUN_NUMBER}" weather28.apk --target "$GITHUB_SHA" \
+            --title "Weather28 1.0.${GITHUB_RUN_NUMBER}" \
+            --notes-file docs/release-notes.md "$kind"

@@ -1,0 +1,3 @@
+- The Refresh button updates the values in place, the screen no longer blinks.
+- 12 or 24 hour clock, snow depth and open slopes for Slovak ski resorts.
+- Safer updates: from this version the app is signed with a private key. Install it over the old version, your settings stay.

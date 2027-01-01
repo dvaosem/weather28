@@ -17,6 +17,8 @@ android {
     }
 
     signingConfigs {
+        // Public key, only for local builds and as the old signer. Releases are signed with the private key
+        // from the repository secrets, see .github/workflows/build-apk.yml.
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -27,7 +29,9 @@ android {
 
     buildTypes {
         release {
+            debuggable false
             minifyEnabled false
+            signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {

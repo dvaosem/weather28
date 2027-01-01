@@ -1,0 +1,80 @@
+name: Upgrade test
+
+# Installs the last public release, updates it to the newly signed build and checks the app still works.
+on:
+  push:
+    branches: [ 'ccr-**' ]
+    paths: [ 'app/**', '.github/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          chmod +x ./gradlew
+          GITHUB_RUN_NUMBER=90001 ./gradlew assembleRelease
+          mkdir out && cp app/build/outputs/apk/release/app-release.apk out/new.apk
+          GITHUB_RUN_NUMBER=90002 ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk out/fake.apk   # signed with the public key only
+          curl -sfL -o out/old.apk https://github.com/dvaosem/weather28/releases/download/build-117/weather28.apk
+          t="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"; r="$RUNNER_TEMP"; umask 077
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "KEY: real"; export KEY_PASS="${SIGNING_KEY%%:*}"; echo "::add-mask::$KEY_PASS"
+            printf %s "${SIGNING_KEY#*:}" | tr -d ' \r\n' | base64 -d > "$r/k.jks"; cp app/signing.lineage "$r/l"
+          else
+            echo "KEY: throwaway"; export KEY_PASS=throwaway
+            keytool -genkeypair -keystore "$r/k.jks" -storetype PKCS12 -alias weather28 -keyalg RSA -keysize 4096 -validity 30 -dname CN=test -storepass $KEY_PASS
+            "$t/apksigner" rotate --out "$r/l" --old-signer --ks app/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android \
+              --set-installed-data true --set-shared-uid false --set-permission true --set-rollback false --set-auth false \
+              --new-signer --ks "$r/k.jks" --ks-key-alias weather28 --ks-pass env:KEY_PASS
+          fi
+          "$t/apksigner" sign --lineage "$r/l" --rotation-min-sdk-version 28 \
+            --ks app/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android \
+            --next-signer --ks "$r/k.jks" --ks-key-alias weather28 --ks-pass env:KEY_PASS --key-pass env:KEY_PASS out/new.apk
+          rm -f "$r/k.jks"; chmod 644 out/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: out
+
+  upgrade:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, arch: x86 }
+          - { api: 28, arch: x86 }
+          - { api: 34, arch: x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: google_apis
+          disable-animations: true
+          script: bash .github/upgrade-test.sh ${{ matrix.api }}
