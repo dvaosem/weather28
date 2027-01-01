@@ -855,7 +855,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 
     <div class="sg" data-g="cards"><button class="sgh" onclick="sgToggle(this)" aria-expanded="false"><span id="sttl-order">Poradie kariet</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="sgb"><div id="card-order-list"></div></div></div>
 
-    <div class="sg" data-g="ski"><button class="sgh" onclick="sgToggle(this)" aria-expanded="false"><span id="sttl-ski">Lyžiarske strediská</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="sgb"><div id="ski-fav-list"></div></div></div>
+    <div class="sg" data-g="ski"><button class="sgh" onclick="sgToggle(this)" aria-expanded="false"><span id="sttl-ski">Lyžiarske strediská</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="sgb"><div class="sr"><div><div class="sl2">Lyžovanie</div><div style="font-size:0.62rem;opacity:0.55;margin-top:2px;">Sneh a otvorené trate v slovenských strediskách</div></div><div class="tog"><button class="to" id="skna" onclick="setSki(true)">Zap</button><button class="to on" id="sknb" onclick="setSki(false)">Vyp</button></div></div><div id="ski-fav-list"></div></div></div>
 
   </div>
 </div>
@@ -865,14 +865,21 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 function sgToggle(b){const g=b.parentNode;g.classList.toggle('open');b.setAttribute('aria-expanded',g.classList.contains('open'));try{const o={};document.querySelectorAll('.sg').forEach(x=>o[x.dataset.g]=x.classList.contains('open')?1:0);localStorage.setItem('w28sg',JSON.stringify(o));}catch(e){}}
 (function(){let o=null;try{o=JSON.parse(localStorage.getItem('w28sg'));}catch(e){}document.querySelectorAll('.sg').forEach(g=>{if(o&&g.dataset.g in o)g.classList.toggle('open',!!o[g.dataset.g]);g.firstElementChild.setAttribute('aria-expanded',g.classList.contains('open'));});})();
 const DEFAULT_ORDER=['cur','station','ai','radar','ski','hourly','fcchart','fclist'];
-let S={theme:'auto',tu:'C',wu:'kmh',pu:'mm',cf:'24',lang:'sk',src:'openmeteo',morningAlert:true,morningTime:'07:00',stormAlert:true,smartAlert:true,smartTime:'19:00',smartMask:31,station:false,cardOrder:[...DEFAULT_ORDER],cardHidden:{},cardCollapsed:{}};
-function loadS(){try{const s=JSON.parse(localStorage.getItem('w28s'));if(s){S={...S,...s};if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('station')&&s.cardOrder.length===DEFAULT_ORDER.length-1){const i=s.cardOrder.indexOf('cur');s.cardOrder.splice(i+1,0,'station');}if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('ski')){const ri=s.cardOrder.indexOf('radar');s.cardOrder.splice(ri>=0?ri+1:s.cardOrder.length,0,'ski');}if(!s.cardOrder||s.cardOrder.length!==DEFAULT_ORDER.length)S.cardOrder=[...DEFAULT_ORDER];if(!s.cardHidden||typeof s.cardHidden!=='object')S.cardHidden={};}}catch(e){}stationInit();}
+let S={theme:'auto',tu:'C',wu:'kmh',pu:'mm',cf:'24',lang:'sk',src:'openmeteo',morningAlert:true,morningTime:'07:00',stormAlert:true,smartAlert:true,smartTime:'19:00',smartMask:31,station:false,ski:false,cardOrder:[...DEFAULT_ORDER],cardHidden:{},cardCollapsed:{}};
+function loadS(){try{const s=JSON.parse(localStorage.getItem('w28s'));if(s){S={...S,...s};if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('station')&&s.cardOrder.length===DEFAULT_ORDER.length-1){const i=s.cardOrder.indexOf('cur');s.cardOrder.splice(i+1,0,'station');}if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('ski')){const ri=s.cardOrder.indexOf('radar');s.cardOrder.splice(ri>=0?ri+1:s.cardOrder.length,0,'ski');}if(!s.cardOrder||s.cardOrder.length!==DEFAULT_ORDER.length)S.cardOrder=[...DEFAULT_ORDER];if(!s.cardHidden||typeof s.cardHidden!=='object')S.cardHidden={};}}catch(e){}stationInit();skiInit();}
 /* The author's own station is opt-in. Phones that already used it near Viničné keep it; decided once, on the first start with this version. */
 function stationInit(){
   let s=null,l=null;try{s=JSON.parse(localStorage.getItem('w28s'));l=JSON.parse(localStorage.getItem('w28last'));}catch(e){}
   if(s&&typeof s.station==='boolean')return;
   S.station=[l,...loadFavs()].some(x=>x&&w28NearStation(x.lat,x.lon,x.name));
   try{if((accGet().log||[]).some(x=>x.t==='station'))S.station=true;}catch(e){}
+  try{saveS();}catch(e){}
+}
+/* Skiing is opt-in too. Phones that already had the app keep the card. */
+function skiInit(){
+  let s=null;try{s=JSON.parse(localStorage.getItem('w28s'));}catch(e){}
+  if(s&&typeof s.ski==='boolean')return;
+  S.ski=!!localStorage.getItem('w28last');
   try{saveS();}catch(e){}
 }
 function saveS(){localStorage.setItem('w28s',JSON.stringify(S));}
@@ -1541,7 +1548,7 @@ function loc(){return S.lang==='en'?'en-GB':'sk-SK';}
 /* static texts (settings, labels, tooltips) – exact SK → EN */
 const STATIC_EN={
  'Rozšírená mapa':'Extended map','← Späť':'← Back','Nastavenia':'Settings','Uložiť':'Save',
- 'Stanica Viničné':'Viničné station','Merané hodnoty autorovej stanice, len pre Viničné a okolie':'Measured by the author\'s own station, only for Viničné and around','Téma':'Theme','Späť':'Back','Pôvodný':'Original','Spodná lišta':'Bottom bar','Panel (štýl Claude)':'Dock (Claude style)','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
+ 'Lyžovanie':'Skiing','Sneh a otvorené trate v slovenských strediskách':'Snow and open slopes at Slovak resorts','Stanica Viničné':'Viničné station','Merané hodnoty autorovej stanice, len pre Viničné a okolie':'Measured by the author\'s own station, only for Viničné and around','Téma':'Theme','Späť':'Back','Pôvodný':'Original','Spodná lišta':'Bottom bar','Panel (štýl Claude)':'Dock (Claude style)','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
  'Zdroj dát':'Data source','Minútový radar zrážok má len Open-Meteo a Best of':'Minute-by-minute rain is available only with Open-Meteo and Best of',
  'Presnosť zdrojov':'Source accuracy','Vzhľad a jednotky':'Appearance & units','Vzhľad':'Appearance','Jednotky':'Units','Formát času':'Time format','Aplikácia':'App','Farby':'Colors','Obloha':'Sky','Šalvia':'Sage','Piesok':'Sand','Levanduľa':'Lavender','Auto':'Auto','Zdroje a presnosť':'Sources & accuracy','Každý deň sa porovná včerajšia predpoveď so skutočnosťou.':"Every day, yesterday's forecast is compared with what actually happened.",
  'Vynulovať':'Reset','Upozornenia':'Notifications','Upozornenia fungujú len v Android aplikácii.':'Notifications work only in the Android app.',
@@ -2209,7 +2216,7 @@ async function w28Refresh(){
   const b=document.getElementById('btn-refresh'),t0=ld&&ld._ts;b.classList.add('w28-rf');
   try{
     w28Force=true;
-    const ski=Promise.all([skiSnowLoad(),window.skiOpsLoad?skiOpsLoad().catch(()=>null):null]).then(([a,o])=>{
+    const ski=!S.ski?null:Promise.all([skiSnowLoad(),window.skiOpsLoad?skiOpsLoad().catch(()=>null):null]).then(([a,o])=>{
       if(a)skiSnow=a;if(o)skiOps=o;w28SkiOld();return renderSki();}).catch(()=>{});
     await loadW(clat,clon,ln||'Bratislava',lc||'SK');
     await Promise.race([ski,new Promise(r=>setTimeout(r,4000))]);
@@ -2971,7 +2978,7 @@ function skiLiveTog(on){skiLiveOn=on===undefined?!skiLiveOn:on;skiLivePaint();}
 function skiMsg(txt){const el=document.getElementById('ski-body');if(el)el.innerHTML='<div class="ski-ft"><span>'+txt+'</span></div>';}
 async function renderSki(){
   const el=document.getElementById('ski-body');if(!el||skiBusy)return;
-  if(S.cardHidden&&S.cardHidden.ski)return;
+  if(!S.ski||(S.cardHidden&&S.cardHidden.ski))return;
   const sk=S.lang==='sk';
   const tt=document.getElementById('title-ski');if(tt)tt.textContent=sk?'Lyžovanie':'Skiing';
   skiLivePaint();
@@ -2993,10 +3000,17 @@ function skiToggleFav(id){
   let f=skiFavGet();f=f.includes(id)?f.filter(x=>x!==id):[...f,id];
   skiFavSet(f);renderSki();
 }
+function setSki(on){
+  S.ski=!!on;if(on&&S.cardHidden)S.cardHidden.ski=false;saveS();
+  if(!on)try{skiLiveTog(false);}catch(e){} // stop a running stream
+  applyCardOrder();renderCardOrderUI();
+}
 function renderSkiSettings(){
   const el=document.getElementById('ski-fav-list');if(!el)return;
   const sk=S.lang==='sk';
   const tt=document.getElementById('sttl-ski');if(tt)tt.textContent=sk?'Lyžiarske strediská':'Ski resorts';
+  document.getElementById('skna').classList.toggle('on',!!S.ski);document.getElementById('sknb').classList.toggle('on',!S.ski);
+  el.style.display=S.ski?'':'none';
   const all=window.SKI_ALL||[];
   if(!all.length||!window.skiFavGet){el.innerHTML='<div style="font-size:0.7rem;opacity:.6;">'+(sk?'Zoznam sa nenačítal.':'List not loaded.')+'</div>';return;}
   const f=skiFavGet();
@@ -3053,7 +3067,7 @@ function applyCardOrder(){
     const el=main.querySelector(`[data-section="${id}"]`);
     if(!el)return;
     main.insertBefore(el,footer);
-    el.style.display=S.cardHidden[id]?'none':'';
+    el.style.display=S.cardHidden[id]||(id==='ski'&&!S.ski)?'none':'';
   });
   w28ApplyCollapse();
   try{renderSki();}catch(e){}
@@ -3078,7 +3092,7 @@ function renderCardOrderUI(){
   const names=CARD_NAMES[sk?'sk':'en'];
   el.innerHTML=S.cardOrder.map((id,i)=>{
     const hidden=!!S.cardHidden[id];
-    if(id==='station'&&!S.station)return '';
+    if((id==='station'&&!S.station)||(id==='ski'&&!S.ski))return '';
     return `
     <div class="co-item${hidden?' co-hidden':''}">
       <span class="co-label">${names[id]||id}</span>
