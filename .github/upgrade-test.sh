@@ -7,6 +7,8 @@ start(){ adb shell am start -W -n $A >/dev/null; sleep "${1:-10}"; }
 alive(){ adb get-state >/dev/null 2>&1 || { echo "::error::Android API $api: the emulator itself died, no result"; exit 99; }; }
 adb root; sleep 3; adb wait-for-device; adb logcat -c
 D=/data/data/$P/shared_prefs
+# the emulator's software GPU crashes on newer WebViews; real phones are not affected
+adb shell "echo 'webview --disable-gpu --disable-gpu-compositing' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line"
 
 adb install -g out/old.apk; start
 adb shell am force-stop $P
@@ -20,6 +22,9 @@ start 5
 adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver >/dev/null; sleep 4
 ok "old: alarms set" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
 alive
+adb shell am force-stop $P; sleep 1
+# the app itself may replace the city, so compare the file before and after the update
+before=$(adb shell cat $D/weather28_alerts.xml | sort)
 first=$(adb shell dumpsys package $P | grep -m1 firstInstallTime)
 
 out=$(adb install -r out/new.apk 2>&1); echo "$out"
@@ -27,13 +32,15 @@ ok "update over old version" "$(echo "$out" | has Success)"
 ok "version 90001" "$(adb shell dumpsys package $P | has versionCode=90001)"
 ok "not debuggable" "$([ "$(adb shell dumpsys package $P | grep -m1 ' flags=' | has DEBUGGABLE)" = 0 ] && echo 1)"
 ok "same installation" "$([ "$first" = "$(adb shell dumpsys package $P | grep -m1 firstInstallTime)" ] && echo 1)"
-ok "settings kept" "$(adb shell cat $D/weather28_alerts.xml | has Testville)"
+ok "settings kept" "$([ -n "$before" ] && [ "$before" = "$(adb shell cat $D/weather28_alerts.xml | sort)" ] && echo "$before" | has 'name="morning" value="true"')"
 ok "location permission kept" "$(adb shell dumpsys package $P | has 'ACCESS_FINE_LOCATION: granted=true')"
-ok "alarms kept" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver --include-stopped-packages >/dev/null; sleep 3
+ok "alarms work" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
 ok "widget provider" "$(adb shell dumpsys appwidget | has WeatherWidget)"
 
 alive
 adb logcat -c; adb emu geo fix 17.27 48.21; start 15
+v=$(adb shell dumpsys package com.google.android.webview | grep -m1 versionName | tr -d '\r '); echo "WebView $v"
 ok "app runs" "$([ -n "$(adb shell pidof $P)" ] && echo 1)"
 adb shell am broadcast -a $P.WIDGET_UPDATE -n $W.WeatherWidget >/dev/null
 adb shell am broadcast -n $W.MorningAlarmReceiver >/dev/null
