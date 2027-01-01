@@ -23,6 +23,8 @@ import android.webkit.JavascriptInterface
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var curtain: android.view.View
+    private var curtainRun = 0
     private var lastBackAt = 0L
     @Volatile private var pendingUpdateUrl: String? = null
 
@@ -34,6 +36,19 @@ class MainActivity : AppCompatActivity() {
     private val locationPermissionRequest = 1001
 
     inner class AndroidBridge {
+        /** Background of the theme used in the app, so that start and return have the same colour. */
+        @JavascriptInterface
+        fun setBackground(hex: String) {
+            val c = try { android.graphics.Color.parseColor(hex) } catch (e: IllegalArgumentException) { return }
+            getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("bg", c).apply()
+            runOnUiThread {
+                curtain.setBackgroundColor(c)
+                window.decorView.setBackgroundColor(c)
+                (webView.parent as? android.view.View)?.setBackgroundColor(c)
+                webView.setBackgroundColor(c)
+            }
+        }
+
         @JavascriptInterface
         fun refreshAllWidgets() {
             val manager = android.appwidget.AppWidgetManager.getInstance(this@MainActivity)
@@ -286,10 +301,16 @@ class MainActivity : AppCompatActivity() {
         // no white/brown flash before the page paints: start with the colour of the auto theme
         val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val bg = if (night) 0xFF000000.toInt() else 0xFFF4F1EA.toInt()
+        val bg = getSharedPreferences("ui", MODE_PRIVATE).getInt("bg", if (night) 0xFF000000.toInt() else 0xFFF4F1EA.toInt())
         window.decorView.setBackgroundColor(bg)
         (webView.parent as? android.view.View)?.setBackgroundColor(bg)
         webView.setBackgroundColor(bg)
+        // plain curtain over the page while the app is in the background, see onStop / onResume
+        curtain = android.view.View(this).apply { setBackgroundColor(bg); visibility = android.view.View.GONE; isClickable = true }
+        addContentView(curtain, android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+        // Android shows its last picture of the app while reopening it, and that one would have the old values
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         // Keep content below the status bar and above the nav bar instead of drawing under them
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -383,6 +404,26 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == locationPermissionRequest) webView.reload()
     }
 
-    override fun onResume() { super.onResume(); webView.onResume() }
+    override fun onStop() {
+        super.onStop()
+        curtainRun++
+        curtain.visibility = android.view.View.VISIBLE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+        if (curtain.visibility != android.view.View.VISIBLE) return
+        // The page first decides whether its values are too old and covers them, the curtain goes up after that is drawn.
+        val run = ++curtainRun
+        val up = Runnable { if (run == curtainRun) curtain.visibility = android.view.View.GONE }
+        webView.evaluateJavascript("window.w28Return&&w28Return()") {
+            webView.postVisualStateCallback(run.toLong(), object : WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) { up.run() }
+            })
+        }
+        webView.postDelayed(up, 1000)
+    }
+
     override fun onPause() { super.onPause(); webView.onPause() }
 }

@@ -1,3 +1,4 @@
+- New start screen: the app waits for the current weather, old values no longer appear first. Without a connection the last values are shown with a clear note.
 - Skiing is now optional (Settings, Ski resorts). It is off on new installs, phones that already had the app keep it.
 - New installs start in Bratislava. The author's own weather station in Viničné is now optional (Settings, Sources & accuracy), phones that already used it keep it.
 - Data sources are credited in the footer, on the radar map and in About.
