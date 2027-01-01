@@ -7,11 +7,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1d1b19">
 <title>Weather28</title>
-<meta name="description" content="Weather28 – počasie a predpoveď pre Viničné a okolie, so živými dátami z domácej stanice.">
+<meta name="description" content="Weather28 – počasie a predpoveď pre Slovensko.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dvaosem">
-<meta property="og:title" content="Weather28 – počasie Viničné">
-<meta property="og:description" content="Aktuálne počasie, predpoveď, radar a domáca meteostanica.">
+<meta property="og:title" content="Weather28 – počasie">
+<meta property="og:description" content="Aktuálne počasie, predpoveď, radar a výstrahy.">
 <meta property="og:url" content="https://dvaosem.com/weather28.html">
 <meta property="og:image" content="https://dvaosem.com/icons/icon-weather28-512.png">
 <meta property="og:image:width" content="512">
@@ -725,7 +725,8 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
       <div class="faction" id="btn-share" onclick="w28ShareLink()">Zdieľať</div>
     </div>
     <div class="footer-credit"><a href="https://github.com/dvaosem/weather28/releases/latest/download/weather28.apk" id="apk-dl">Stiahnuť APK (Android)</a></div>
-    <div class="footer-credit">Made by <a href="https://dvaosem.com/info.html">dvaosem.com</a> &nbsp;·&nbsp; Open-Meteo &nbsp;·&nbsp; Windy</div>
+    <div class="footer-credit">Made by <a href="https://dvaosem.com/info.html">dvaosem.com</a> &nbsp;·&nbsp; <a href="#" onclick="openAbout();return false" id="src-more">Zdroje dát</a></div>
+    <div class="footer-credit" style="line-height:1.7"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · <a href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a> · <a href="https://meteoalarm.org/" target="_blank" rel="noopener">MeteoAlarm</a> · <a href="https://www.shmu.sk/" target="_blank" rel="noopener">SHMÚ</a></div>
   </div>
 </main>
 
@@ -821,6 +822,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
     </div></div>
     <div class="sg" data-g="src"><button class="sgh" onclick="sgToggle(this)" aria-expanded="false"><span>Zdroje a presnosť</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button><div class="sgb">
     <div class="sr" style="flex-direction:column;align-items:stretch;gap:8px;"><div><div class="sl2">Zdroj dát</div><div style="font-size:0.62rem;opacity:0.55;margin-top:2px;">Minútový radar zrážok má len Open-Meteo a Best of</div></div><div class="tog"><button class="to on" id="srom" onclick="setSrc('openmeteo')">OM</button><button class="to" id="srmet" onclick="setSrc('metno')">Met.no</button><button class="to" id="srecm" onclick="setSrc('ecmwf')">ECMWF</button><button class="to" id="srbest" onclick="setSrc('best')">Best</button></div></div>
+      <div class="sr"><div><div class="sl2">Stanica Viničné</div><div style="font-size:0.62rem;opacity:0.55;margin-top:2px;">Merané hodnoty autorovej stanice, len pre Viničné a okolie</div></div><div class="tog"><button class="to" id="stna" onclick="setStation(true)">Zap</button><button class="to on" id="stnb" onclick="setStation(false)">Vyp</button></div></div>
 
     <div style="padding:11px 0;border-bottom:1px solid var(--border);">
       <div style="font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text2);margin-bottom:4px;">Presnosť zdrojov</div>
@@ -863,8 +865,16 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 function sgToggle(b){const g=b.parentNode;g.classList.toggle('open');b.setAttribute('aria-expanded',g.classList.contains('open'));try{const o={};document.querySelectorAll('.sg').forEach(x=>o[x.dataset.g]=x.classList.contains('open')?1:0);localStorage.setItem('w28sg',JSON.stringify(o));}catch(e){}}
 (function(){let o=null;try{o=JSON.parse(localStorage.getItem('w28sg'));}catch(e){}document.querySelectorAll('.sg').forEach(g=>{if(o&&g.dataset.g in o)g.classList.toggle('open',!!o[g.dataset.g]);g.firstElementChild.setAttribute('aria-expanded',g.classList.contains('open'));});})();
 const DEFAULT_ORDER=['cur','station','ai','radar','ski','hourly','fcchart','fclist'];
-let S={theme:'auto',tu:'C',wu:'kmh',pu:'mm',cf:'24',lang:'sk',src:'openmeteo',morningAlert:true,morningTime:'07:00',stormAlert:true,smartAlert:true,smartTime:'19:00',smartMask:31,cardOrder:[...DEFAULT_ORDER],cardHidden:{},cardCollapsed:{}};
-function loadS(){try{const s=JSON.parse(localStorage.getItem('w28s'));if(s){S={...S,...s};if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('station')&&s.cardOrder.length===DEFAULT_ORDER.length-1){const i=s.cardOrder.indexOf('cur');s.cardOrder.splice(i+1,0,'station');}if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('ski')){const ri=s.cardOrder.indexOf('radar');s.cardOrder.splice(ri>=0?ri+1:s.cardOrder.length,0,'ski');}if(!s.cardOrder||s.cardOrder.length!==DEFAULT_ORDER.length)S.cardOrder=[...DEFAULT_ORDER];if(!s.cardHidden||typeof s.cardHidden!=='object')S.cardHidden={};}}catch(e){}}
+let S={theme:'auto',tu:'C',wu:'kmh',pu:'mm',cf:'24',lang:'sk',src:'openmeteo',morningAlert:true,morningTime:'07:00',stormAlert:true,smartAlert:true,smartTime:'19:00',smartMask:31,station:false,cardOrder:[...DEFAULT_ORDER],cardHidden:{},cardCollapsed:{}};
+function loadS(){try{const s=JSON.parse(localStorage.getItem('w28s'));if(s){S={...S,...s};if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('station')&&s.cardOrder.length===DEFAULT_ORDER.length-1){const i=s.cardOrder.indexOf('cur');s.cardOrder.splice(i+1,0,'station');}if(Array.isArray(s.cardOrder)&&!s.cardOrder.includes('ski')){const ri=s.cardOrder.indexOf('radar');s.cardOrder.splice(ri>=0?ri+1:s.cardOrder.length,0,'ski');}if(!s.cardOrder||s.cardOrder.length!==DEFAULT_ORDER.length)S.cardOrder=[...DEFAULT_ORDER];if(!s.cardHidden||typeof s.cardHidden!=='object')S.cardHidden={};}}catch(e){}stationInit();}
+/* The author's own station is opt-in. Phones that already used it near Viničné keep it; decided once, on the first start with this version. */
+function stationInit(){
+  let s=null,l=null;try{s=JSON.parse(localStorage.getItem('w28s'));l=JSON.parse(localStorage.getItem('w28last'));}catch(e){}
+  if(s&&typeof s.station==='boolean')return;
+  S.station=[l,...loadFavs()].some(x=>x&&w28NearStation(x.lat,x.lon,x.name));
+  try{if((accGet().log||[]).some(x=>x.t==='station'))S.station=true;}catch(e){}
+  try{saveS();}catch(e){}
+}
 function saveS(){localStorage.setItem('w28s',JSON.stringify(S));}
 // FAVORITES
 function loadFavs(){try{return JSON.parse(localStorage.getItem('w28favs'))||[];}catch(e){return[];}}
@@ -1005,9 +1015,11 @@ async function loadFromOpenMeteo(lat,lon){
   return d;
 }
 
+// MET Norway asks apps not to call its API directly, met.php keeps one cached copy per place (about 1 km)
+function w28Met(lat,lon){return `https://dvaosem.com/met.php?lat=${(+lat).toFixed(2)}&lon=${(+lon).toFixed(2)}`;}
 // Met.no loader → adapted to Open-Meteo shape
 async function loadFromMetNo(lat,lon){
-  const url = `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
+  const url = w28Met(lat,lon);
   const r = await fetchWithRetry(url, {}, 3);
   const j = await r.json();
   const ts = j?.properties?.timeseries;
@@ -1311,7 +1323,7 @@ async function accCollect(lat,lon){
   const dailyQ='daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=2&timezone=auto';
   const omU=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${dailyQ}`;
   const ecU=omU+'&models=ecmwf_ifs025';
-  const mnU=`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
+  const mnU=w28Met(lat,lon);
   const [rom,rec,rmn]=await Promise.allSettled([
     fetchWithRetry(omU,{},2).then(r=>r.json()),
     fetchWithRetry(ecU,{},2).then(r=>r.json()),
@@ -1490,6 +1502,7 @@ function syncUI(){
   document.getElementById('pi').classList.toggle('on',S.pu==='in');
   syncCF();
   syncSrcButtons();
+  syncStation();
   syncLangButtons();
   syncAlertUI();
   applyLang(S.lang);
@@ -1528,7 +1541,7 @@ function loc(){return S.lang==='en'?'en-GB':'sk-SK';}
 /* static texts (settings, labels, tooltips) – exact SK → EN */
 const STATIC_EN={
  'Rozšírená mapa':'Extended map','← Späť':'← Back','Nastavenia':'Settings','Uložiť':'Save',
- 'Téma':'Theme','Späť':'Back','Pôvodný':'Original','Spodná lišta':'Bottom bar','Panel (štýl Claude)':'Dock (Claude style)','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
+ 'Stanica Viničné':'Viničné station','Merané hodnoty autorovej stanice, len pre Viničné a okolie':'Measured by the author\'s own station, only for Viničné and around','Téma':'Theme','Späť':'Back','Pôvodný':'Original','Spodná lišta':'Bottom bar','Panel (štýl Claude)':'Dock (Claude style)','História stanice':'Station history','7 dní':'7 days','Hľadať / obľúbené':'Search / favourites','Hľadať':'Search','Tmavá':'Dark','Svetlá':'Light','Šedá':'Gray','Jazyk':'Language','Teplota':'Temperature','Vietor':'Wind','Zrážky':'Precipitation',
  'Zdroj dát':'Data source','Minútový radar zrážok má len Open-Meteo a Best of':'Minute-by-minute rain is available only with Open-Meteo and Best of',
  'Presnosť zdrojov':'Source accuracy','Vzhľad a jednotky':'Appearance & units','Vzhľad':'Appearance','Jednotky':'Units','Formát času':'Time format','Aplikácia':'App','Farby':'Colors','Obloha':'Sky','Šalvia':'Sage','Piesok':'Sand','Levanduľa':'Lavender','Auto':'Auto','Zdroje a presnosť':'Sources & accuracy','Každý deň sa porovná včerajšia predpoveď so skutočnosťou.':"Every day, yesterday's forecast is compared with what actually happened.",
  'Vynulovať':'Reset','Upozornenia':'Notifications','Upozornenia fungujú len v Android aplikácii.':'Notifications work only in the Android app.',
@@ -1570,6 +1583,7 @@ function applyLang(lang){
   const ref=document.getElementById('btn-refresh');if(ref)ref.textContent=t('refresh');
   const shr=document.getElementById('btn-share');if(shr)shr.textContent=t('share');
   const apk=document.getElementById('apk-dl');if(apk)apk.textContent=S.lang==='sk'?'Stiahnuť APK (Android)':'Download APK (Android)';
+  const sm=document.getElementById('src-more');if(sm)sm.textContent=tx('Zdroje dát','Data sources');
   const also=document.getElementById('also-label');if(also)also.textContent=t('alsoCheck');
   // Update layer buttons
   const lb={rain:t('radar'),clouds:t('clouds'),wind:t('windL'),temp:t('temp')};
@@ -1616,6 +1630,15 @@ function syncLangButtons(){
 // ALERTS (Android only via AndroidBridge)
 function setMorningAlert(on){S.morningAlert=on;saveS();syncAlertUI();pushAlerts();}
 function setMorningTime(v){if(v){S.morningTime=v;saveS();pushAlerts();}}
+function syncStation(){
+  document.getElementById('stna').classList.toggle('on',!!S.station);document.getElementById('stnb').classList.toggle('on',!S.station);
+  try{if(window.AndroidBridge&&typeof AndroidBridge.setStation==='function')AndroidBridge.setStation(!!S.station);}catch(e){} // widget
+}
+function setStation(on){
+  S.station=!!on;saveS();syncStation();renderCardOrderUI();
+  if(ld&&!on){if(ld._stOrig)Object.assign(ld.current,ld._stOrig);delete ld._station;delete ld._stOrig;}
+  if(ld&&w28NearStation(clat,clon,ln)){w28Force=true;loadW(clat,clon,ln,lc).finally(()=>{w28Force=false;});}
+}
 function setStormAlert(on){S.stormAlert=on;saveS();syncAlertUI();pushAlerts();}
 function setSmartAlert(on){S.smartAlert=on;saveS();syncAlertUI();pushAlerts();}
 function setSmartTime(v){if(v){S.smartTime=v;saveS();pushAlerts();}}
@@ -1740,14 +1763,23 @@ async function doSearch(){
   const q=document.getElementById('si').value.trim();if(!q)return;hideSg();
   try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=sk&format=json`);const d=await r.json();if(d.results?.[0]){const l=d.results[0];closeSearch();loadW(l.latitude,l.longitude,l.name,l.country);}}catch(e){}
 }
+// place name for coordinates; the last ones are kept, Nominatim asks for caching
+async function w28Rev(lat,lon){
+  const k=(+lat).toFixed(3)+','+(+lon).toFixed(3);let c=[];
+  try{c=JSON.parse(localStorage.getItem('w28rev'))||[];}catch(e){}
+  const h=c.find(x=>x.k===k);if(h)return h.d;
+  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${(+lat).toFixed(4)}&lon=${(+lon).toFixed(4)}&format=json`);
+  const j=await r.json(),a=j.address,d={address:{city:a.city,town:a.town,village:a.village,country_code:a.country_code}};
+  try{localStorage.setItem('w28rev',JSON.stringify([{k,d},...c].slice(0,20)));}catch(e){}
+  return d;
+}
 function locMe(){
   if(!navigator.geolocation){alert(tx('Geolokácia nie je dostupná v tomto prehliadači.','Geolocation is not available in this browser.'));return;}
   navigator.geolocation.getCurrentPosition(
     async pos=>{
       const{latitude:lat,longitude:lon}=pos.coords;
       try{
-        const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`);
-        const d=await r.json();
+        const d=await w28Rev(lat,lon);
         const n=d.address.city||d.address.town||d.address.village||tx('Moja poloha','My location');
         document.getElementById('si').value=n;
         loadW(lat,lon,n,d.address.country_code?.toUpperCase()||'');
@@ -1775,7 +1807,7 @@ function updateWindy(lat,lon){
 }
 
 // WEATHER
-let ld=null,ln='',lc='',clat=48.2086,clon=17.2736;
+let ld=null,ln='',lc='',clat=48.1486,clon=17.1077;
 /* ===== RAIN: one rule for the whole app (mirrored 1:1 in the widget, WeatherFetcher.kt) =====
    Every hour gets a tier:  0 = dry · 1 = possible (small blue drop) · 2 = rain (rain/drizzle icon).
    Hour : tier 2 if chance >= 40 % and >= 0.1 mm · tier 1 (drop) if chance >= 10 % or >= 0.05 mm.
@@ -1882,15 +1914,15 @@ function renderAll(d,name,country){
   renderAI(d,name);
 }
 /* Domáca stanica (Viničné): živé hodnoty z Wunderground cez station.php, inak model */
-function w28IsHome(lat,lon,nm){
+function w28IsHome(lat,lon,nm){return !!S.station&&w28NearStation(lat,lon,nm);}
+function w28NearStation(lat,lon,nm){
   const byName=/^vini[cč]n[eé]$/i.test(String(nm||'').trim().normalize('NFC'));
   return byName||(Math.abs(lat-48.269)<=0.05&&Math.abs(lon-17.301)<=0.08);
 }
 function w28StUrl(q){return (/^https?:$/.test(location.protocol)?'':'https://dvaosem.com/')+'station.php'+(q||'');}
 async function w28Station(d,lat,lon,nm){
   try{
-    const byName=/^vini[cč]n[eé]$/i.test(String(nm||'').trim().normalize('NFC'));
-    if(!d||!d.current||(!byName&&(Math.abs(lat-48.269)>0.05||Math.abs(lon-17.301)>0.08)))return;
+    if(!d||!d.current||!w28IsHome(lat,lon,nm))return;
     const ac=new AbortController();const t=setTimeout(()=>ac.abort(),3500);
     const r=await fetch(w28StUrl(),{signal:ac.signal,cache:'no-store'});clearTimeout(t);
     const s=await r.json();
@@ -2179,7 +2211,7 @@ async function w28Refresh(){
     w28Force=true;
     const ski=Promise.all([skiSnowLoad(),window.skiOpsLoad?skiOpsLoad().catch(()=>null):null]).then(([a,o])=>{
       if(a)skiSnow=a;if(o)skiOps=o;w28SkiOld();return renderSki();}).catch(()=>{});
-    await loadW(clat,clon,ln||'Viničné',lc||'SK');
+    await loadW(clat,clon,ln||'Bratislava',lc||'SK');
     await Promise.race([ski,new Promise(r=>setTimeout(r,4000))]);
   }catch(e){console.warn('refresh',e);}
   w28Force=false;w28Rf=false;b.classList.remove('w28-rf');
@@ -3046,6 +3078,7 @@ function renderCardOrderUI(){
   const names=CARD_NAMES[sk?'sk':'en'];
   el.innerHTML=S.cardOrder.map((id,i)=>{
     const hidden=!!S.cardHidden[id];
+    if(id==='station'&&!S.station)return '';
     return `
     <div class="co-item${hidden?' co-hidden':''}">
       <span class="co-label">${names[id]||id}</span>
@@ -3232,7 +3265,7 @@ function shareApp(){
   if(navigator.share){
     navigator.share({
       title:'Weather28',
-      text:tx('Počasie pre Viničné a okolie','Weather for Viničné and around'),
+      text:tx('Predpoveď počasia','Weather forecast'),
       url:'https://dvaosem.com/weather28.html'
     }).catch(e=>console.log(e));
   } else {
@@ -3246,7 +3279,7 @@ function shareApp(){
 function w28ShareLink(){
   const url='https://dvaosem.com/weather28.html';
   if(window.AndroidBridge&&typeof AndroidBridge.shareText==='function'){
-    try{AndroidBridge.shareText('Weather28 – '+tx('počasie pre Viničné a okolie','weather for Viničné and around')+'\n'+url);return;}catch(e){}
+    try{AndroidBridge.shareText('Weather28 – '+tx('predpoveď počasia','weather forecast')+'\n'+url);return;}catch(e){}
   }
   shareApp();
 }
@@ -3374,6 +3407,7 @@ function initMap(lat,lon){
   if(typeof L==='undefined'){setTimeout(()=>initMap(lat,lon),300);return;}
   if(map){map.off();map.remove();map=null;radarLayer=null;}
   map=L.map('radar-map',{zoomControl:true,attributionControl:false}).setView([lat,lon],7);
+  L.control.attribution({prefix:false,position:'bottomright'}).addAttribution('<a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>').addTo(map);
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png?key=cb1_4eny_1_1c748b9b47249d029042a70b',{maxZoom:19}).addTo(map);
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png?key=cb1_4eny_1_1c748b9b47249d029042a70b',{maxZoom:19,zIndex:10}).addTo(map);
   const ico=L.divIcon({html:'<div style="width:10px;height:10px;border-radius:50%;background:#d97757;border:2px solid #1d1b19;box-shadow:0 0 8px #d97757"></div>',iconSize:[10,10],iconAnchor:[5,5],className:''});
@@ -3419,7 +3453,7 @@ function showFrame(idx){
   }else{
     url=`https://tilecache.rainviewer.com${path}/512/{z}/{x}/{y}/6/1_1.png`;
   }
-  radarLayer=L.tileLayer(url,{opacity,maxZoom:19,zIndex:5}).addTo(map);
+  radarLayer=L.tileLayer(url,{opacity,maxZoom:19,maxNativeZoom:7,zIndex:5}).addTo(map);
   const t=new Date(frame.time*1000);
   const isFut=idx>=nowcastStart;
   const ts=fClk(t);
@@ -3499,7 +3533,7 @@ if('serviceWorker' in navigator){
 // AUTO REFRESH - každých 30 minút
 setInterval(()=>{
   if(typeof clat!=='undefined' && typeof loadW==='function'){
-    loadW(clat,clon,ln||'Viničné',lc||'SK');
+    loadW(clat,clon,ln||'Bratislava',lc||'SK');
   }
 }, 30*60*1000);
 
@@ -3536,7 +3570,7 @@ function w28BriefRender(d){
   w28Set(el,'<i></i><span>'+txt+'</span>');
 }
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&typeof ld!=='undefined'&&ld&&Date.now()-(ld._ts||0)>10*60*1000&&typeof loadW==='function')loadW(clat,clon,ln||'Viničné',lc||'SK');
+  if(!document.hidden&&typeof ld!=='undefined'&&ld&&Date.now()-(ld._ts||0)>10*60*1000&&typeof loadW==='function')loadW(clat,clon,ln||'Bratislava',lc||'SK');
 });
 (function(){
   let sy=0,dy=0,on=false,bar=null;
@@ -3557,7 +3591,7 @@ document.addEventListener('visibilitychange',()=>{
   document.addEventListener('touchend',()=>{
     if(!on)return;on=false;
     const b=bar_();b.style.opacity=0;b.style.transform='translate(-50%,-44px)';
-    if(dy>110){w28SkiOld();w28Force=true;loadW(clat,clon,ln||'Viničné',lc||'SK');try{renderSki();}catch(e){}}
+    if(dy>110){w28SkiOld();w28Force=true;loadW(clat,clon,ln||'Bratislava',lc||'SK');try{renderSki();}catch(e){}}
   },{passive:true});
 })();
 (function(){
@@ -3766,6 +3800,7 @@ function openInfoModal(type, val, val2) {
   document.getElementById('info-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
+const W28SRC=[['Open-Meteo','https://open-meteo.com/'],['MET Norway','https://api.met.no/'],['ECMWF','https://www.ecmwf.int/'],['RainViewer','https://www.rainviewer.com/'],['Windy','https://www.windy.com/'],['MeteoAlarm','https://meteoalarm.org/'],['SHMÚ','https://www.shmu.sk/'],['HolidayInfo','https://www.holidayinfo.sk/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright'],['© CARTO','https://carto.com/attributions'],['Wunderground','https://www.wunderground.com/']];
 function openAbout(){
   const sk=S.lang==='sk',tx2=(a,b)=>sk?a:b;
   let ver='';try{if(window.AndroidBridge&&AndroidBridge.getAppBuild)ver=AndroidBridge.getAppBuild();}catch(e){}
@@ -3776,12 +3811,13 @@ function openAbout(){
   document.getElementById('info-big').textContent=ver?('v'+ver):'';
   const bd=document.getElementById('info-badge');bd.textContent=window.AndroidBridge?'Android':'Web';bd.style.background='var(--card2)';bd.style.color='var(--text2)';bd.style.border='1px solid var(--border)';
   document.getElementById('info-body').innerHTML=
-    `<div style="margin-bottom:8px;line-height:1.55">${tx2('Predpoveď počasia s minútovým radarom zrážok, vlastnou stanicou vo Viničnom, lyžovaním a upozorneniami.','Weather forecast with minute-by-minute rain radar, a home weather station in Viničné, skiing and alerts.')}</div>`
+    `<div style="margin-bottom:8px;line-height:1.55">${tx2('Predpoveď počasia s radarom zrážok, lyžovaním a upozorneniami.','Weather forecast with rain radar, skiing and alerts.')}</div>`
     +row(tx2('Zdroj predpovede','Forecast source'),src)
-    +row(tx2('Údaje','Data'),'Open-Meteo · Met.no · Wunderground')
-    +row(tx2('Stanica','Station'),'Viničné (IVININ23)')
+    +row(tx2('Údaje','Data'),W28SRC.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener" style="color:inherit">${x[0]}</a>`).join(' · '))
+    +(S.station?row(tx2('Stanica','Station'),'Viničné (IVININ23)'):'')
     +row(tx2('Vytvoril','Made by'),'<a href="https://dvaosem.com" style="color:inherit">dvaosem.com</a>')
-    +`<div style="margin-top:12px;display:flex;gap:8px;"><button class="smchip on" style="flex:1" onclick="closeInfoModal();openS()">${tx2('Nastavenia','Settings')}</button><button class="smchip" style="flex:1" onclick="closeInfoModal();w28HistOpen()">${tx2('História stanice','Station history')}</button></div>`;
+    +`<div style="margin-top:10px;font-size:0.68rem;line-height:1.55;color:var(--text2)">${tx2('Údaje Open-Meteo, MET Norway, ECMWF a MeteoAlarm sú pod licenciou CC BY 4.0, apka ich prepočítava a spája. Predpoveď využíva údaje a produkty Európskeho centra pre strednodobé predpovede počasia (ECMWF). Oficiálne výstrahy vydáva SHMÚ, sem sa môžu dostať neskôr – platné znenie je vždy na shmu.sk. Údaje sú bez záruky.','Data from Open-Meteo, MET Norway, ECMWF and MeteoAlarm is licensed under CC BY 4.0, the app recalculates and combines it. The forecast is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Official warnings are issued by SHMÚ and may arrive here later – the valid text is always on shmu.sk. No warranty.')}</div>`
+    +`<div style="margin-top:12px;display:flex;gap:8px;"><button class="smchip on" style="flex:1" onclick="closeInfoModal();openS()">${tx2('Nastavenia','Settings')}</button>${S.station?`<button class="smchip" style="flex:1" onclick="closeInfoModal();w28HistOpen()">${tx2('História stanice','Station history')}</button>`:''}</div>`;
   document.getElementById('info-modal').classList.add('open');
   document.body.style.overflow='hidden';
 }
@@ -3805,8 +3841,8 @@ renderFavbar();
     pendingLat=last.lat;pendingLon=last.lon;
     loadW(last.lat,last.lon,last.name,last.country);
   }else{
-    pendingLat=48.2086;pendingLon=17.2736;
-    loadW(48.2086,17.2736,'Viničné','SK');
+    pendingLat=48.1486;pendingLon=17.1077;
+    loadW(48.1486,17.1077,'Bratislava','SK');
   }
 })();
 </script>

@@ -54,6 +54,7 @@ class WeatherAlertWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, p
                 doStormCheck(ctx, lat, lon, city)
             }
         } catch (e: Exception) {
+            android.util.Log.w("WeatherAlert", "$type: try ${runAttemptCount + 1} failed, will retry", e)
             return Result.retry()
         }
         return Result.success()
