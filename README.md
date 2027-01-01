@@ -1,16 +1,31 @@
-<p align="center">
-  <img src="docs/screenshots/app-main.png" width="240" alt="Weather28 – today and tomorrow">
-  <img src="docs/screenshots/app-forecast.png" width="240" alt="Weather28 – 10-day forecast">
-  <img src="docs/screenshots/app-settings.png" width="240" alt="Weather28 – settings">
-</p>
+<img src="docs/store/icon.png" width="96" alt="Weather28 icon">
 
 # Weather28
 
-A fast, no-nonsense weather app for Slovakia, made by [dvaosem](https://dvaosem.com).
-Runs as a single-file web app at **[dvaosem.com/weather28.html](https://dvaosem.com/weather28.html)**
-and as an Android app with a home-screen widget, weather alerts and in-app updates.
+Weather app for Slovakia: four forecast sources, rain radar, SHMÚ warnings, widget. No ads, no account. English, Slovak.
 
-The interface is in Slovak or English (Settings → Language).
+Made by [dvaosem](https://dvaosem.com).
+
+**Download:** https://github.com/dvaosem/weather28/releases/latest/download/weather28.apk (Android 8 or newer)
+
+**Page with pictures and steps:** https://dvaosem.com/weather28-app/ (English and Slovak)
+
+**Web version:** https://dvaosem.com/weather28.html
+
+<p>
+<img src="docs/store/1_now.png" width="19%" alt="Current weather and the next hours">
+<img src="docs/store/2_forecast.png" width="19%" alt="10-day forecast">
+<img src="docs/store/3_details.png" width="19%" alt="Details of the day, dark theme">
+<img src="docs/store/4_charts.png" width="19%" alt="Hourly and daily charts">
+<img src="docs/store/5_settings.png" width="19%" alt="Settings with themes and data sources">
+</p>
+
+## Good to know
+
+- **Made mainly for Slovakia.** The forecast works for any place in the world, but official warnings (SHMÚ)
+  and ski resorts are only for Slovakia.
+- So far it is tested on one phone, reports from others are welcome in Issues.
+- The app shows web content, so keep *Android System WebView* or Chrome up to date, mainly on Android 8 and 9.
 
 ## Features
 
@@ -36,14 +51,19 @@ The interface is in Slovak or English (Settings → Language).
   <img src="docs/screenshots/widget.png" width="620" alt="Widget in different sizes and styles">
 </p>
 
-## Install (Android)
+## Install and updates
 
-1. Download `weather28.apk` from the [latest release](https://github.com/dvaosem/weather28/releases/latest).
-2. Open it on your phone and allow installing apps from your browser / file manager when asked.
-3. Later updates: **Nastavenia → Aktualizácia → Aktualizovať** inside the app.
+1. Download [weather28.apk](https://github.com/dvaosem/weather28/releases/latest/download/weather28.apk).
+2. Open it on your phone and allow installing apps from your browser when asked.
+3. Later updates: **Settings → App → Updates** inside the app.
 
-Requires Android 8.0 (API 26) or newer. Releases are built by GitHub Actions and signed with
-a private key – see [Security](#security).
+Releases are built by GitHub Actions and signed with a private key – see [Security](#security).
+
+### Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs and updates apps straight from GitHub.
+[Add Weather28 to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/dvaosem/weather28),
+or choose *Add App* in it and enter `https://github.com/dvaosem/weather28`.
 
 ## Build it yourself
 
@@ -69,8 +89,8 @@ Locally (JDK 17):
 | Widget drawing (bitmaps with the app fonts) | [`widget/WidgetRenderer.kt`](app/src/main/java/com/dvaosem/weather28/widget/WidgetRenderer.kt), [`widget/WeatherWidget.kt`](app/src/main/java/com/dvaosem/weather28/widget/WeatherWidget.kt) |
 | Notifications | [`widget/WeatherAlertWorker.kt`](app/src/main/java/com/dvaosem/weather28/widget/WeatherAlertWorker.kt), [`widget/AlertScheduler.kt`](app/src/main/java/com/dvaosem/weather28/widget/AlertScheduler.kt) |
 
-There is no server of its own: everything is fetched directly from the public APIs below, and
-settings stay on the device (localStorage / SharedPreferences).
+Weather data comes directly from the public APIs below. The server dvaosem.com provides only the ski resort
+data, the author's weather station and the skins. Settings stay on the device (localStorage / SharedPreferences).
 
 ## Data & credits
 
