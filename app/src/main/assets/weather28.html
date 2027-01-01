@@ -442,12 +442,26 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 .w28-ldg .w28-upd{animation:w28ldg 1s ease-in-out infinite alternate;}
 @keyframes w28ldg{from{opacity:1}to{opacity:.35}}
 #btn-refresh.w28-rf{animation:w28ldg .6s ease-in-out infinite alternate;pointer-events:none;}
+/* start screen: covers the app until the current weather is ready, so old values are never seen changing */
+#w28-cover{position:fixed;inset:0;z-index:2147483000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--text2);font-size:.82rem;text-align:center;padding:24px;}
+#w28-cover.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility 0s .35s;}
+#w28-cover.off *{animation-play-state:paused!important;}
+#w28-cover svg{width:132px;height:132px;overflow:visible;}
+.wc-rays{transform-origin:44px 42px;animation:wcspin 14s linear infinite;}
+.wc-cloud{animation:wcdrift 3.2s ease-in-out infinite alternate;}
+.wc-drop{opacity:0;animation:wcdrop 1.5s ease-in infinite;}
+.wc-drop:nth-child(2){animation-delay:.5s}.wc-drop:nth-child(3){animation-delay:1s}
+@keyframes wcspin{to{transform:rotate(360deg)}}
+@keyframes wcdrift{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
+@keyframes wcdrop{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}100%{opacity:0;transform:translateY(16px)}}
+#w28-cover button{visibility:hidden;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 16px;font:500 .8rem 'Inter',sans-serif;cursor:pointer;}
+#w28-cover.slow button{visibility:visible;}
 /* skeleton */
 .w28-skel{padding:14px;}
 .w28-sk{background:linear-gradient(90deg,var(--card2) 0%,var(--border) 50%,var(--card2) 100%);background-size:200% 100%;animation:w28sh 1.3s linear infinite;border-radius:10px;}
 @keyframes w28sh{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){
-  .w28-drift,.w28-sk,.w28-ldg .w28-upd,#btn-refresh.w28-rf{animation:none!important;}
+  .wc-rays,.wc-cloud,.w28-drift,.w28-sk,.w28-ldg .w28-upd,#btn-refresh.w28-rf{animation:none!important;}
   .w28-enter .w28-hero,.w28-enter .w28-tabs,.w28-enter .w28-det,.w28-in-r,.w28-in-l{animation:none!important;}
   .w28-bar,.w28-xb,.w28-chev{transition:none!important;}
 }
@@ -607,6 +621,37 @@ main{display:flex;flex-direction:column;gap:10px;padding:0 14px 32px;width:100%;
 <script id="nhl-bounce-js">(function(){if(!Element.prototype.animate)return;var rm=window.matchMedia?matchMedia('(prefers-reduced-motion:reduce)'):null;var cur=null;document.addEventListener('pointerdown',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;cur=(b&&!b.disabled)?b:null},true);document.addEventListener('pointerup',function(){var b=cur;cur=null;if(!b||!b.isConnected||(rm&&rm.matches))return;try{b.animate([{scale:.94},{scale:1.06,offset:.45},{scale:.985,offset:.75},{scale:1}],{duration:380,easing:'ease-out'})}catch(_){}},true);document.addEventListener('pointercancel',function(){cur=null},true)})();</script>
 </head>
 <body>
+<div id="w28-cover" role="status"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#f0b64a" stroke-width="4"><circle cx="44" cy="42" r="13" fill="#f0b64a"/><g class="wc-rays"><path d="M44 19v-6M44 71v-6M21 42h-6M73 42h-6M27.700 25.700l-4.200-4.200M64.500 62.500l-4.200-4.200M27.700 58.300l-4.200 4.200M64.500 21.500l-4.200 4.200"/></g></g><g class="wc-cloud"><path d="M36 74a12 12 0 0 1 1-24 17 17 0 0 1 32.500 3A10.700 10.700 0 0 1 71 74z" fill="var(--card2)" stroke="var(--text2)" stroke-width="3.500"/></g><g stroke="#6fa8dc" stroke-width="3.500"><path class="wc-drop" d="M42 81l-2 6"/><path class="wc-drop" d="M54 81l-2 6"/><path class="wc-drop" d="M66 81l-2 6"/></g></svg><div id="wc-txt"></div><button type="button" id="wc-old" onclick="w28CoverOff(true)"></button></div>
+<script>
+/* Runs before the rest of the page: theme and language of the start screen, and a limit so it can never stay for good. */
+var w28CovT=Date.now(),w28CovS=0,w28CovX=0;
+function w28CoverTxt(){
+  var s={};try{s=JSON.parse(localStorage.getItem('w28s'))||{};}catch(e){}
+  var en=s.lang==='en',d=document;
+  d.getElementById('wc-txt').textContent=en?'Loading current weather…':'Načítavam aktuálne počasie…';
+  d.getElementById('wc-old').textContent=en?'Show the last values':'Zobraziť posledné údaje';
+  return s;
+}
+function w28CoverTimers(){
+  clearTimeout(w28CovS);clearTimeout(w28CovX);
+  w28CovS=setTimeout(function(){document.getElementById('w28-cover').classList.add('slow');},7000);
+  w28CovX=setTimeout(function(){w28CoverOff(true);},30000);
+}
+function w28CoverOn(){
+  var c=document.getElementById('w28-cover');if(!c.classList.contains('off'))return;
+  w28CoverTxt();w28CovT=Date.now();c.classList.remove('off','slow');w28CoverTimers();
+}
+function w28CoverOff(now){
+  clearTimeout(w28CovS);clearTimeout(w28CovX);
+  var c=document.getElementById('w28-cover'),off=function(){c.classList.add('off');c.classList.remove('slow');};
+  if(now){off();try{w28StaleNote();}catch(e){}}else w28CovX=setTimeout(off,Math.max(0,700-(Date.now()-w28CovT))); // not shorter than 0.7 s, so it does not flash
+}
+(function(){
+  var t=w28CoverTxt().theme||'auto';
+  if(t==='auto')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  document.documentElement.setAttribute('data-theme',t);w28CoverTimers();
+})();
+</script>
 
 <header>
   <div class="logo" role="button" tabindex="0" aria-label="About" onclick="openAbout()" onkeydown="if(event.key==='Enter')openAbout()" style="cursor:pointer;">Weather28</div>
@@ -916,6 +961,7 @@ function applyT(t){
   if(t==='auto'){try{r=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}catch(e){r='dark';}}
   document.documentElement.setAttribute('data-theme',r);
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',THEME_BG[r]);
+  try{if(window.AndroidBridge&&typeof AndroidBridge.setBackground==='function')AndroidBridge.setBackground(THEME_BG[r]);}catch(e){}
   Object.entries({dark:'td',light:'tl',gray:'tg',fresh:'tfr',auto:'ta'}).forEach(([k,id])=>{const b=document.getElementById(id);if(b)b.classList.toggle('on',k===t);});
   try{applyPal();}catch(e){}
 }
@@ -2228,6 +2274,17 @@ async function loadW(lat,lon,name,country){
   const c=document.getElementById('cur'),k=++w28Ld;if(c)c.classList.add('w28-ldg');
   try{return await loadW0(lat,lon,name,country);}finally{if(c&&k===w28Ld)c.classList.remove('w28-ldg');}
 }
+/* clear note above values that could not be refreshed */
+function w28StaleNote(){
+  const cur=document.getElementById('cur');if(!cur||!ld||!cur.querySelector('.w28-hero'))return;
+  const m=Math.round((Date.now()-(ld._ts||0))/60000);if(m<5)return;
+  const o=cur.querySelector('.stale-banner');if(o)o.remove();
+  const a=m<60?m+' min':Math.round(m/60)+' h',b=document.createElement('div');
+  b.className='stale-banner';
+  b.style.cssText='background:rgba(224,164,90,.12);border:1px solid rgba(224,164,90,.35);color:#e0a45a;padding:8px 12px;border-radius:8px;font-size:0.78rem;margin-bottom:10px;';
+  b.innerHTML=w28i('warn')+' '+tx(`Staršie údaje (pred ${a}), nové sa nepodarilo načítať`,`Older values (${a} ago), new ones could not be loaded`);
+  cur.insertBefore(b,cur.firstChild);
+}
 async function loadW0(lat,lon,name,country){
   if(Math.abs(clat-lat)>0.001||Math.abs(clon-lon)>0.001){w28Sel=0;}
   clat=lat;clon=lon;ln=name;lc=country;
@@ -2258,12 +2315,12 @@ async function loadW0(lat,lon,name,country){
       const st0=c.data._station; // last station values stay on screen until fresh ones arrive (no card popping in and out)
       ld=c.data;
       renderAll(c.data,name,country);w28Shown=key;
-      w28Station(c.data,lat,lon,name).then(()=>{
+      const st=w28Station(c.data,lat,lon,name).then(()=>{
         if(st0&&c.data._station===st0){if(c.data._stOrig)Object.assign(c.data.current,c.data._stOrig);delete c.data._station;delete c.data._stOrig;}
         if(myTok===loadTok&&ld===c.data&&(st0||c.data._station)){renderCur(c.data,name,country);renderStation(c.data);}
       });
       fromCache=true;
-      if(Date.now()-c.ts<3*60*1000){pendingLat=lat;pendingLon=lon;return;} // čerstvé (<3 min) – netreba sťahovať
+      if(Date.now()-c.ts<3*60*1000){pendingLat=lat;pendingLon=lon;await st;return;} // čerstvé (<3 min) – netreba sťahovať
     }
   }catch(e){}
   if(!fromCache){
@@ -2275,16 +2332,16 @@ async function loadW0(lat,lon,name,country){
   const secondary = primary === 'openmeteo' ? 'metno' : 'openmeteo';
   let d=null, usedSrc=null, primaryErr=null;
   try{
-    d = await loadFromSource(primary, lat, lon);
+    d = await withTimeout(loadFromSource(primary, lat, lon),12000);
     usedSrc = primary;
   }catch(e1){
     primaryErr = e1;
     try{
-      d = await loadFromSource(secondary, lat, lon);
+      d = await withTimeout(loadFromSource(secondary, lat, lon),10000);
       usedSrc = secondary;
     }catch(e2){
       if(myTok!==loadTok) return;
-      if(fromCache) return; // zostávajú zobrazené staršie dáta z cache
+      if(fromCache){w28StaleNote();return;} // zostávajú zobrazené staršie dáta z cache, s upozornením
       // Both sources failed — try cache
       let cached=null;
       try{cached=JSON.parse(localStorage.getItem('w28cache'));}catch(e){}
@@ -2296,15 +2353,7 @@ async function loadW0(lat,lon,name,country){
         renderF(cached.data);
         renderFcChart(cached.data);
         renderAI(cached.data,name);
-        const ageMin = Math.round((Date.now()-cached.ts)/60000);
-        const cur=document.getElementById('cur');
-        if(cur && !cur.querySelector('.stale-banner')){
-          const banner=document.createElement('div');
-          banner.className='stale-banner';
-          banner.style.cssText='background:rgba(224,164,90,.12);border:1px solid rgba(224,164,90,.35);color:#e0a45a;padding:8px 12px;border-radius:8px;font-size:0.78rem;margin-bottom:10px;';
-          banner.innerHTML=w28i('warn')+' '+tx(`Zdroj nedostupný – zobrazené dáta z cache (pred ${ageMin} min)`,`Source unavailable – showing cached data (${ageMin} min old)`);
-          cur.insertBefore(banner, cur.firstChild);
-        }
+        cached.data._ts=cached.ts;w28StaleNote();
       }else{
         document.getElementById('cur').innerHTML=`<div class="ld">${w28i('warn')} ${tx('Počasie sa nepodarilo načítať','Could not load the weather')}<br><button class="w28-retry" onclick="loadW(clat,clon,ln,lc)">${tx('Skúsiť znova','Try again')}</button></div>`;
         document.getElementById('fccnt').innerHTML='';
@@ -2364,13 +2413,6 @@ let w28Sel=0,w28MoreOpen=false,w28Uid=0;
 function w28Soft(){return !W28_RM&&!document.hidden&&!!Element.prototype.animate;}
 function w28Fade(el){if(w28Soft()&&el.isConnected)el.animate([{opacity:.1,offset:0}],{duration:650,easing:'ease-out'});}
 function w28Nrm(n){return n.outerHTML.replace(/w28m\d+/g,'');}
-function w28Count(node,to){ // big temperature: count to the new value
-  const a=parseInt(node.data,10),b=parseInt(to,10);
-  if(!w28Soft()||isNaN(a)||isNaN(b)||a===b){node.data=to;return;}
-  const t0=performance.now(),tk=node._tk=(node._tk||0)+1;
-  const step=t=>{if(node._tk!==tk)return;const p=Math.min(1,Math.max(0,(t-t0)/800)),e=1-Math.pow(1-p,3);node.data=p<1?String(Math.round(a+(b-a)*e)):to;if(p<1)requestAnimationFrame(step);};
-  requestAnimationFrame(step);setTimeout(()=>{if(node._tk===tk){node._tk++;node.data=to;}},1200);
-}
 function w28Morph(a,b){
   if(w28Nrm(a)===w28Nrm(b))return;
   const ca=(a.getAttribute('class')||'').split(/\s+/),cb=(b.getAttribute('class')||'').split(/\s+/);
@@ -2396,7 +2438,7 @@ function w28Kids(a,b){
     else if(!q)p.remove();
     else if(p.nodeType!==q.nodeType){p.replaceWith(q);ch=true;}
     else if(p.nodeType===1)w28Morph(p,q);
-    else if(p.data!==q.data){if(a.classList.contains('w28-temp'))w28Count(p,q.data);else{p.data=q.data;ch=true;}}
+    else if(p.data!==q.data){p.data=q.data;if(!a.classList.contains('w28-temp'))ch=true;}
   }
   if(ch)w28Fade(a);
 }
@@ -3583,9 +3625,14 @@ function w28BriefRender(d){
   el.className='w28-brief'+(warn?' w':'');
   w28Set(el,'<i></i><span>'+txt+'</span>');
 }
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&typeof ld!=='undefined'&&ld&&Date.now()-(ld._ts||0)>10*60*1000&&typeof loadW==='function')loadW(clat,clon,ln||'Bratislava',lc||'SK');
-});
+/* Back from the background: values older than 5 minutes are covered until the new ones are ready. MainActivity calls this too. */
+let w28RetOn=false;
+function w28Return(){
+  if(w28RetOn||!ld||Date.now()-(ld._ts||0)<5*60*1000)return;
+  w28RetOn=true;w28CoverOn();
+  loadW(clat,clon,ln||'Bratislava',lc||'SK').catch(()=>{}).finally(()=>{w28RetOn=false;w28CoverOff();});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)w28Return();});
 (function(){
   let sy=0,dy=0,on=false,bar=null;
   function bar_(){if(!bar){bar=document.createElement('div');bar.id='w28-ptr';document.body.appendChild(bar);}return bar;}
@@ -3853,10 +3900,10 @@ renderFavbar();
   try{last=JSON.parse(localStorage.getItem('w28last'));}catch(e){}
   if(last&&last.lat&&last.lon){
     pendingLat=last.lat;pendingLon=last.lon;
-    loadW(last.lat,last.lon,last.name,last.country);
+    loadW(last.lat,last.lon,last.name,last.country).catch(()=>{}).finally(()=>w28CoverOff());
   }else{
     pendingLat=48.1486;pendingLon=17.1077;
-    loadW(48.1486,17.1077,'Bratislava','SK');
+    loadW(48.1486,17.1077,'Bratislava','SK').catch(()=>{}).finally(()=>w28CoverOff());
   }
 })();
 </script>
