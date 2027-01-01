@@ -1,3 +1,4 @@
+- Data sources are credited in the footer, on the radar map and in About.
+- The Met.no forecast loads through a small cache on dvaosem.com, with your location rounded to about 1 km.
 - The Refresh button updates the values in place, the screen no longer blinks.
-- 12 or 24 hour clock, snow depth and open slopes for Slovak ski resorts.
-- Safer updates: from this version the app is signed with a private key. Install it over the old version, your settings stay.
+- From version 1.0.118 the app is signed with a private key. Install it over the old version, your settings stay.

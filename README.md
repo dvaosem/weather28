@@ -24,7 +24,7 @@ Made by [dvaosem](https://dvaosem.com).
 
 - **Made mainly for Slovakia.** The forecast works for any place in the world, but official warnings (SHMÚ)
   and ski resorts are only for Slovakia.
-- So far it is tested on one phone, reports from others are welcome in Issues.
+- So far it is tested on one phone (Samsung Galaxy S26), reports from others are welcome in Issues.
 - The app shows web content, so keep *Android System WebView* or Chrome up to date, mainly on Android 8 and 9.
 
 ## Features
