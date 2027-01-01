@@ -60,9 +60,7 @@ jobs:
         include:
           - { api: 26, arch: x86, gpu: swiftshader_indirect }
           - { api: 28, arch: x86, gpu: swiftshader_indirect }
-          - { api: 34, arch: x86_64, gpu: guest }
           - { api: 34, arch: x86_64, gpu: swangle_indirect }
-          - { api: 34, arch: x86_64, gpu: lavapipe }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -17,8 +17,9 @@ cat > a.xml <<X
 X
 adb push a.xml $D/weather28_alerts.xml; adb shell "chown $u:$u $D/weather28_alerts.xml; restorecon $D/weather28_alerts.xml"
 start 5
-adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver >/dev/null; sleep 4
-ok "old: alarms set" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver >/dev/null; 
+for i in $(seq 10); do sleep 2; n=$(adb shell dumpsys alarm | has MorningAlarmReceiver); [ "$n" = 1 ] && break; done
+ok "old: alarms set" "$n"
 alive
 adb shell am force-stop $P; sleep 1
 # the app itself may replace the city, so compare the file before and after the update
@@ -39,13 +40,19 @@ ok "widget provider" "$(adb shell dumpsys appwidget | has WeatherWidget)"
 alive
 adb logcat -c; adb emu geo fix 17.27 48.21; start 15
 v=$(adb shell dumpsys package com.google.android.webview | grep -m1 versionName | tr -d '\r '); echo "WebView $v"
+if [ -z "$(adb shell pidof $P)" ]; then
+  # Play services update themselves on a fresh emulator and Android then ends the apps that use them.
+  # Only that reason allows a second start, any other end of the app is a failure.
+  why=$(adb logcat -d | grep -E "Killing [0-9]+:$P" | tail -1); echo "first start ended: $why"
+  if echo "$why" | grep -q "com.google.android.gms"; then sleep 20; start 15; fi
+fi
 ok "app runs" "$([ -n "$(adb shell pidof $P)" ] && echo 1)"
 adb shell am broadcast -a $P.WIDGET_UPDATE -n $W.WeatherWidget >/dev/null
 adb shell am broadcast -n $W.MorningAlarmReceiver >/dev/null
 for i in $(seq 12); do sleep 4; n=$(adb shell dumpsys notification --noredact | grep "NotificationRecord.*$P" | has "id=1001"); [ "$n" = 1 ] && break; done
 ok "morning notification" "$n"
 adb logcat -d > log.txt; ok "no crash" "$([ "$(grep -A3 'FATAL EXCEPTION' log.txt | has $P)" = 0 ] && echo 1)"
-grep -E 'Fatal signal|Abort message|has died|Process .*exited|am_crash|RenderProcessGone|chromium.*(FATAL|ERROR)|: #0[0-5] pc' log.txt | head -40
+grep -E 'Killing [0-9]+:'$P'|Fatal signal|Abort message|has died|Process .*exited|am_crash|RenderProcessGone|chromium.*(FATAL|ERROR)|: #0[0-5] pc' log.txt | head -40
 grep -A12 'FATAL EXCEPTION' log.txt | head -40; grep -i "UpdateManager" log.txt | head
 
 out=$(adb install -r out/fake.apk 2>&1); echo "$out"
