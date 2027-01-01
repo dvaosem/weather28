@@ -7,3 +7,8 @@ build/
 captures/
 .externalNativeBuild/
 .cxx/
+
+# private signing key, never commit
+*.jks
+*.p12
+SIGNING_KEY*

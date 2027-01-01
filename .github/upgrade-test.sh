@@ -1,0 +1,46 @@
+#!/bin/bash
+# Runs on an emulator: old public release -> new build. Results are also shown as annotations of the run.
+api=$1; P=com.dvaosem.weather28; A=$P/.ui.MainActivity; W=$P/.widget; fails=0; sum=""
+ok(){ if [ "$2" = 1 ]; then r=ok; else r=FAIL; fails=$((fails+1)); fi; echo "$r  $1"; sum="$sum$r $1; "; }
+has(){ grep -q "$1" && echo 1 || echo 0; }
+start(){ adb shell am start -W -n $A >/dev/null; sleep "${1:-10}"; }
+adb root; sleep 3; adb wait-for-device; adb logcat -c
+D=/data/data/$P/shared_prefs
+
+adb install -g out/old.apk; start
+adb shell am force-stop $P
+u=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+cat > a.xml <<X
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><boolean name="morning" value="true"/><int name="morning_hour" value="7"/><boolean name="smart" value="true"/><boolean name="storm" value="true"/><string name="city">Testville</string></map>
+X
+adb push a.xml $D/weather28_alerts.xml; adb shell "chown $u:$u $D/weather28_alerts.xml; restorecon $D/weather28_alerts.xml"
+start 5
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $W.BootReceiver >/dev/null; sleep 4
+ok "old: alarms set" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
+first=$(adb shell dumpsys package $P | grep -m1 firstInstallTime)
+
+out=$(adb install -r out/new.apk 2>&1); echo "$out"
+ok "update over old version" "$(echo "$out" | has Success)"
+ok "version 90001" "$(adb shell dumpsys package $P | has versionCode=90001)"
+ok "not debuggable" "$([ "$(adb shell dumpsys package $P | grep -m1 ' flags=' | has DEBUGGABLE)" = 0 ] && echo 1)"
+ok "same installation" "$([ "$first" = "$(adb shell dumpsys package $P | grep -m1 firstInstallTime)" ] && echo 1)"
+ok "settings kept" "$(adb shell cat $D/weather28_alerts.xml | has Testville)"
+ok "location permission kept" "$(adb shell dumpsys package $P | has 'ACCESS_FINE_LOCATION: granted=true')"
+ok "alarms kept" "$(adb shell dumpsys alarm | has MorningAlarmReceiver)"
+ok "widget provider" "$(adb shell dumpsys appwidget | has WeatherWidget)"
+
+adb logcat -c; adb emu geo fix 17.27 48.21; start 15
+ok "app runs" "$([ -n "$(adb shell pidof $P)" ] && echo 1)"
+adb shell am broadcast -a $P.WIDGET_UPDATE -n $W.WeatherWidget >/dev/null
+adb shell am broadcast -n $W.MorningAlarmReceiver >/dev/null
+for i in $(seq 12); do sleep 4; n=$(adb shell dumpsys notification --noredact | grep "NotificationRecord.*$P" | has "id=1001"); [ "$n" = 1 ] && break; done
+ok "morning notification" "$n"
+adb logcat -d > log.txt; ok "no crash" "$([ "$(grep -A3 'FATAL EXCEPTION' log.txt | has $P)" = 0 ] && echo 1)"
+grep -A12 'FATAL EXCEPTION' log.txt | head -40; grep -i "UpdateManager" log.txt | head
+
+out=$(adb install -r out/fake.apk 2>&1); echo "$out"
+if [ "$api" -ge 28 ]; then ok "update signed with the public key refused" "$([ "$(echo "$out" | has Success)" = 0 ] && echo 1)"
+else echo "Android 8: public key update accepted=$(echo "$out" | has Success)"; sum="${sum}public key update accepted=$(echo "$out" | has Success) (expected on Android 8); "; fi
+echo "::notice title=Android API $api::$sum"
+exit $fails
