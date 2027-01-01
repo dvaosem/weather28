@@ -89,8 +89,10 @@ Locally (JDK 17):
 | Widget drawing (bitmaps with the app fonts) | [`widget/WidgetRenderer.kt`](app/src/main/java/com/dvaosem/weather28/widget/WidgetRenderer.kt), [`widget/WeatherWidget.kt`](app/src/main/java/com/dvaosem/weather28/widget/WeatherWidget.kt) |
 | Notifications | [`widget/WeatherAlertWorker.kt`](app/src/main/java/com/dvaosem/weather28/widget/WeatherAlertWorker.kt), [`widget/AlertScheduler.kt`](app/src/main/java/com/dvaosem/weather28/widget/AlertScheduler.kt) |
 
-Weather data comes directly from the public APIs below. The server dvaosem.com provides only the ski resort
-data, the author's weather station and the skins. Settings stay on the device (localStorage / SharedPreferences).
+Most weather data comes directly from the public APIs below. MET Norway asks apps not to call it directly, so
+that one goes through a small cache on dvaosem.com, with the coordinates rounded to about 1 km. The same server
+provides the ski resort data, the author's weather station and the skins. Settings stay on the device
+(localStorage / SharedPreferences).
 
 ## Data & credits
 

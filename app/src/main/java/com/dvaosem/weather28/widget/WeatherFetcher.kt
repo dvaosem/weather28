@@ -284,7 +284,8 @@ object WeatherFetcher {
 
     // ---------------- Met.no (same as the app's loadFromMetNo: 6 h steps expanded to hours) ----------------
     private fun fetchMetNo(lat: Double, lon: Double): Src? = try {
-        val url = "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${"%.4f".format(java.util.Locale.US, lat)}&lon=${"%.4f".format(java.util.Locale.US, lon)}"
+        // cached copy on dvaosem.com, MET Norway asks apps not to call its API directly
+        val url = "https://dvaosem.com/met.php?lat=${"%.2f".format(java.util.Locale.US, lat)}&lon=${"%.2f".format(java.util.Locale.US, lon)}"
         val ts = JSONObject(get(url) ?: throw Exception("no body")).getJSONObject("properties").getJSONArray("timeseries")
         val zone = ZoneId.systemDefault()
         val hours = ArrayList<Hour>()

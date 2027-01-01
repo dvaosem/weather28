@@ -320,6 +320,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         webView.settings.apply {
+            userAgentString = "$userAgentString Weather28/1.0 (+https://dvaosem.com)" // Nominatim and others ask apps to identify themselves
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true

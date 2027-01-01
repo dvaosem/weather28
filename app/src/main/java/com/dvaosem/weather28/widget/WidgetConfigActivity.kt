@@ -250,7 +250,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val url = "https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lon&format=json&accept-language=sk"
-                val resp = client.newCall(Request.Builder().url(url).addHeader("User-Agent", "Weather28App").build()).execute()
+                val resp = client.newCall(Request.Builder().url(url).addHeader("User-Agent", "Weather28/1.0 (+https://dvaosem.com)").build()).execute()
                 val json = org.json.JSONObject(resp.body?.string() ?: "")
                 val addr = json.optJSONObject("address")
                 val city = addr?.optString("city")?.takeIf { it.isNotEmpty() }
