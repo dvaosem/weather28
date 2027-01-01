@@ -104,7 +104,7 @@ object WeatherFetcher {
         return DayRain(dayTier(pm, sum), base, sum)
     }
 
-    fun fetch(lat: Double, lon: Double, cityName: String, source: String = "openmeteo", order: List<Int> = listOf(0, 1, 2), windowMin: Int = 60): WeatherData? {
+    fun fetch(lat: Double, lon: Double, cityName: String, source: String = "openmeteo", order: List<Int> = listOf(0, 1, 2), windowMin: Int = 60, station: Boolean = true): WeatherData? {
         val om = fetchOpenMeteo(lat, lon, null) // always: 15-min rain for "rain in X min"
         val chosen: Src = when (source) {
             "ecmwf" -> fetchEcmwf(lat, lon)
@@ -136,7 +136,7 @@ object WeatherFetcher {
         val tomorrowCode = if (tmr.code == null) d1.code else tierCode(tmr.code, tmr.tier, d1.max, tmr.sumW)
 
         // home station (Viničné): measured temperature and measured rain beat the model for "now"
-        val st = if (isHome(lat, lon, cityName)) fetchStation() else null
+        val st = if (station && isHome(lat, lon, cityName)) fetchStation() else null
         var nowCode = todayCode; var nowTier = todayRain.tier
         var rainList = rainSlots(om?.minutely ?: emptyList(), chosen.hours)
         if (st != null && st.rate > 0 && (nowCode in 0..3 || nowCode == 45 || nowCode == 48 || isRainCode(nowCode)) && st.temp > 1) {

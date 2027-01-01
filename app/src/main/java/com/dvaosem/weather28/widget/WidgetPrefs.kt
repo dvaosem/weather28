@@ -72,6 +72,14 @@ object WidgetPrefs {
         prefs(ctx).edit().putString("app_lang", l).apply()
         return changed
     }
+    // measured values from the Viničné station; on until the app says otherwise, so widgets made before the switch existed do not change
+    fun useStation(ctx: Context) = prefs(ctx).getBoolean("app_station", true)
+    /** @return true when the stored value changed */
+    fun saveStation(ctx: Context, v: Boolean): Boolean {
+        val changed = useStation(ctx) != v
+        prefs(ctx).edit().putBoolean("app_station", v).apply()
+        return changed
+    }
     // 12 h / 24 h clock chosen in the app: widget rain note, notifications
     fun is12h(ctx: Context) = prefs(ctx).getBoolean("app_clock12", false)
     /** @return true when the stored value changed */

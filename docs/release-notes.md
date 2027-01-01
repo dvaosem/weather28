@@ -1,3 +1,4 @@
+- New installs start in Bratislava. The author's own weather station in Viničné is now optional (Settings, Sources & accuracy), phones that already used it keep it.
 - Data sources are credited in the footer, on the radar map and in About.
 - The Met.no forecast loads through a small cache on dvaosem.com, with your location rounded to about 1 km.
 - The Refresh button updates the values in place, the screen no longer blinks.

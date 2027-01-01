@@ -207,6 +207,12 @@ class MainActivity : AppCompatActivity() {
             if (com.dvaosem.weather28.widget.WidgetPrefs.saveLang(this@MainActivity, lang)) refreshAllWidgets()
         }
 
+        /** The author's own station is optional, the widget follows the switch in the app. */
+        @JavascriptInterface
+        fun setStation(on: Boolean) {
+            if (com.dvaosem.weather28.widget.WidgetPrefs.saveStation(this@MainActivity, on)) refreshAllWidgets()
+        }
+
         @JavascriptInterface
         fun setClock12(v: Boolean) {
             if (com.dvaosem.weather28.widget.WidgetPrefs.saveClock12(this@MainActivity, v)) refreshAllWidgets()

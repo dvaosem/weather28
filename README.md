@@ -91,7 +91,7 @@ Locally (JDK 17):
 
 Most weather data comes directly from the public APIs below. MET Norway asks apps not to call it directly, so
 that one goes through a small cache on dvaosem.com, with the coordinates rounded to about 1 km. The same server
-provides the ski resort data, the author's weather station and the skins. Settings stay on the device
+provides the ski resort data, the author's weather station (optional, off by default) and the skins. Settings stay on the device
 (localStorage / SharedPreferences).
 
 ## Data & credits
